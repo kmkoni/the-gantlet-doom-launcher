@@ -1,5 +1,7 @@
 import { z } from "zod";
 import { SkillLevelSchema } from "./statsSchema";
+import { ENGINES } from "./doomEngines";
+import { WadEntrySchema } from "./schema";
 
 // Event type discriminator
 export const GameEventTypeSchema = z.enum([
@@ -62,7 +64,18 @@ export const GameEventSchema = z.discriminatedUnion("type", [
 ]);
 export type GameEvent = z.infer<typeof GameEventSchema>;
 
-// Top-level gameplay log structure
+export const SessionLaunchSchema = z.object({
+  engine: z.enum(ENGINES),
+  iwad: WadEntrySchema.shape.iwad,
+  sourcePort: WadEntrySchema.shape.sourcePort,
+  wadType: WadEntrySchema.shape.type,
+  extraArgs: z.array(z.string()),
+  mods: z.array(z.string()),
+  dependencies: z.array(z.string()),
+});
+export type SessionLaunch = z.infer<typeof SessionLaunchSchema>;
+
+// Older records predate launch settings and can still be read and replayed.
 export const GameplayLogSchema = z.object({
   schemaVersion: z.literal(1),
   wadSlug: z.string(),
@@ -72,6 +85,7 @@ export const GameplayLogSchema = z.object({
   durationMs: z.number().int().nonnegative(),
   events: z.array(GameEventSchema),
   rawLog: z.string(),
+  launch: SessionLaunchSchema.optional(),
 });
 export type GameplayLog = z.infer<typeof GameplayLogSchema>;
 

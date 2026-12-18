@@ -1,0 +1,40 @@
+{
+  "slug": "plutonia-revisited-2",
+  "title": "Plutonia Revisited Community Project 2",
+  "authors": [
+    {
+      "name": "Joshy et al."
+    }
+  ],
+  "year": 2022,
+  "description": "A 32-map community megawad for The Plutonia Experiment, built for Boom-compatible ports.",
+  "iwad": "plutonia",
+  "type": "megawad",
+  "sourcePort": "boom",
+  "requires": [],
+  "downloads": [
+    {
+      "type": "idgames",
+      "url": "https://www.gamers.org/pub/idgames/levels/doom2/Ports/megawads/prcp2.zip",
+      "filename": "prcp2.zip"
+    }
+  ],
+  "thumbnail": "",
+  "screenshots": [],
+  "youtubeVideos": [],
+  "awards": [
+    {
+      "type": "runner-up",
+      "year": 2022
+    }
+  ],
+  "tags": [],
+  "difficulty": "unknown",
+  "urls": [
+    "https://www.doomworld.com/cacowards/2022/",
+    "https://legacy.doomworld.com/idgames/levels/doom2/Ports/megawads/prcp2"
+  ],
+  "notes": "",
+  "_schemaVersion": 1,
+  "_source": "manual"
+}

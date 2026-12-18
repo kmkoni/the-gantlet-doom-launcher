@@ -1,0 +1,43 @@
+{
+  "slug": "trials-of-sekhmet",
+  "title": "Trials of Sekhmet",
+  "authors": [
+    {
+      "name": "finnks13"
+    },
+    {
+      "name": "Yumheart"
+    }
+  ],
+  "year": 2026,
+  "description": "Four Egyptian-themed adventure maps and a bonus stage.",
+  "iwad": "doom2",
+  "type": "episode",
+  "sourcePort": "mbf21",
+  "requires": [],
+  "downloads": [
+    {
+      "type": "idgames",
+      "url": "https://www.gamers.org/pub/idgames/levels/doom2/Ports/s-u/sekhmet.zip",
+      "filename": "sekhmet.zip"
+    }
+  ],
+  "thumbnail": "https://cdn.jsdelivr.net/gh/kmkoni/the-ultimate-rusted-doom-launcher@main/content/assets/thumbnails/trials-of-sekhmet.webp",
+  "screenshots": [],
+  "youtubeVideos": [],
+  "awards": [
+    {
+      "type": "cacoward",
+      "year": 2026
+    }
+  ],
+  "tags": [],
+  "difficulty": "unknown",
+  "urls": [
+    "https://www.doomworld.com/cacowards/2026/",
+    "https://www.gamers.org/pub/idgames/levels/doom2/Ports/s-u/sekhmet.txt"
+  ],
+  "notes": "",
+  "_schemaVersion": 1,
+  "_source": "manual"
+}

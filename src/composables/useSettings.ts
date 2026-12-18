@@ -3,11 +3,12 @@ import { appConfigDir, appDataDir, homeDir, join } from "@tauri-apps/api/path";
 import { exists, readTextFile, writeTextFile, mkdir, readDir, readFile, writeFile } from "@tauri-apps/plugin-fs";
 import { isNotFoundError } from "../lib/errors";
 import { getOs } from "../lib/platform";
+import { ENGINES, engineForPath, readEnginePaths, type Engine, type EnginePaths } from "../lib/doomEngines";
 
 const OLD_APP_NAME = "gzdoom";
 
 interface Settings {
-  gzdoomPath: string | null;  // null = not found
+  engines: EnginePaths;
   libraryPath: string;        // Never null after init
   activeMods: string[];       // slugs of gameplay mods layered into every launch
 }
@@ -26,6 +27,14 @@ async function getEngineLocations(): Promise<string[]> {
       "/usr/local/bin/gzdoom",
       await join(h, "Applications", "UZDoom.app", "Contents", "MacOS", "uzdoom"),
       await join(h, "Applications", "GZDoom.app", "Contents", "MacOS", "gzdoom"),
+      "/Applications/DSDA-Doom.app/Contents/MacOS/dsda-doom",
+      await join(h, "Applications", "DSDA-Doom.app", "Contents", "MacOS", "dsda-doom"),
+      "/Applications/dsda-launcher.app/Contents/Resources/dsda-doom",
+      await join(h, "Applications", "dsda-launcher.app", "Contents", "Resources", "dsda-doom"),
+      "/opt/homebrew/opt/dsda-doom/bin/dsda-doom",
+      "/usr/local/opt/dsda-doom/bin/dsda-doom",
+      "/opt/homebrew/bin/dsda-doom",
+      "/usr/local/bin/dsda-doom",
     ];
   }
 
@@ -38,6 +47,9 @@ async function getEngineLocations(): Promise<string[]> {
       "/snap/bin/gzdoom",
       await join(h, ".local", "bin", "uzdoom"),
       await join(h, ".local", "bin", "gzdoom"),
+      "/usr/bin/dsda-doom",
+      "/usr/local/bin/dsda-doom",
+      await join(h, ".local", "bin", "dsda-doom"),
     ];
   }
 
@@ -48,6 +60,9 @@ async function getEngineLocations(): Promise<string[]> {
     "C:\\Program Files (x86)\\UZDoom\\uzdoom.exe",
     await join(h, "scoop", "apps", "gzdoom", "current", "gzdoom.exe"),
     await join(h, "scoop", "apps", "uzdoom", "current", "uzdoom.exe"),
+    "C:\\Program Files\\DSDA-Doom\\dsda-doom.exe",
+    "C:\\Program Files (x86)\\DSDA-Doom\\dsda-doom.exe",
+    await join(h, "scoop", "apps", "dsda-doom", "current", "dsda-doom.exe"),
   ];
 }
 
@@ -62,11 +77,12 @@ interface MigratedIwad {
   from: string;  // source directory path
 }
 
-const settings = ref<Settings>({ gzdoomPath: null, libraryPath: "", activeMods: [] });
+const settings = ref<Settings>({ engines: {}, libraryPath: "", activeMods: [] });
 const migratedIwads = ref<MigratedIwad[]>([]);
 const initialized = ref(false);
 const isFirstRun = ref(false);
 let home: string | null = null;
+let settingsWrite = Promise.resolve();
 
 async function getHome(): Promise<string> {
   if (!home) home = await homeDir();
@@ -83,16 +99,19 @@ async function getOldSettingsPath(): Promise<string> {
   return join(h, "Library", "Application Support", OLD_APP_NAME, "launcher-settings.json");
 }
 
-async function findGZDoom(): Promise<string | null> {
-  const allLocations = await getEngineLocations();
-  for (const path of allLocations) {
+async function detectEngines(existing: EnginePaths): Promise<EnginePaths> {
+  const paths = { ...existing };
+  for (const path of await getEngineLocations()) {
+    const engine = engineForPath(path);
+    if (!engine || paths[engine]) continue;
     try {
-      if (await exists(path)) return path;
+      if (await exists(path)) paths[engine] = path;
     } catch {
       // Permission denied or not found - continue
     }
+    if (ENGINES.every(id => paths[id])) break;
   }
-  return null;
+  return paths;
 }
 
 // Find IWAD files in a directory (returns empty array on error)
@@ -167,16 +186,21 @@ export function useSettings() {
     const oldPath = getOs() === "mac" ? await getOldSettingsPath() : null;
     let needsMigration = false;
     let settingsExist = false;
+    let hasEngineList = false;
+
+    function applySavedSettings(content: string) {
+      const parsed = JSON.parse(content);
+      hasEngineList = !!parsed.engines && typeof parsed.engines === "object" && !Array.isArray(parsed.engines);
+      settings.value.engines = readEnginePaths(parsed.engines, parsed.gzdoomPath);
+      if (typeof parsed.libraryPath === "string") settings.value.libraryPath = parsed.libraryPath;
+      if (Array.isArray(parsed.activeMods)) settings.value.activeMods = parsed.activeMods;
+    }
 
     // 1. Try new location first
     try {
       if (await exists(newPath)) {
         settingsExist = true;
-        const content = await readTextFile(newPath);
-        const parsed = JSON.parse(content);
-        if (parsed.gzdoomPath) settings.value.gzdoomPath = parsed.gzdoomPath;
-        if (parsed.libraryPath) settings.value.libraryPath = parsed.libraryPath;
-        if (Array.isArray(parsed.activeMods)) settings.value.activeMods = parsed.activeMods;
+        applySavedSettings(await readTextFile(newPath));
       }
     } catch (e) {
       if (!isNotFoundError(e)) console.error("Failed to read new settings:", e);
@@ -187,11 +211,7 @@ export function useSettings() {
       try {
         if (await exists(oldPath)) {
           settingsExist = true;
-          const content = await readTextFile(oldPath);
-          const parsed = JSON.parse(content);
-          if (parsed.gzdoomPath) settings.value.gzdoomPath = parsed.gzdoomPath;
-          if (parsed.libraryPath) settings.value.libraryPath = parsed.libraryPath;
-          if (Array.isArray(parsed.activeMods)) settings.value.activeMods = parsed.activeMods;
+          applySavedSettings(await readTextFile(oldPath));
           needsMigration = true;
         }
       } catch (e) {
@@ -207,12 +227,9 @@ export function useSettings() {
       settings.value.libraryPath = newDefaultLibrary;
       needsSave = true;
     }
-    if (!settings.value.gzdoomPath) {
-      const found = await findGZDoom();
-      if (found) {
-        settings.value.gzdoomPath = found;
-        needsSave = true;
-      }
+    if (!hasEngineList) {
+      settings.value.engines = await detectEngines(settings.value.engines);
+      needsSave = true;
     }
 
     // 4. Save to new location (always save on first run to ensure settings persist)
@@ -240,12 +257,19 @@ export function useSettings() {
   }
 
   async function saveSettings(): Promise<void> {
-    const path = await getSettingsPath();
-    await writeTextFile(path, JSON.stringify(settings.value, null, 2));
+    const snapshot = JSON.stringify(settings.value, null, 2);
+    const write = settingsWrite.catch(() => {}).then(async () => {
+      await writeTextFile(await getSettingsPath(), snapshot);
+    });
+    settingsWrite = write;
+    await write;
   }
 
-  async function setGZDoomPath(path: string | null): Promise<void> {
-    settings.value.gzdoomPath = path;
+  async function setEnginePath(engine: Engine, path?: string): Promise<void> {
+    const paths = { ...settings.value.engines };
+    if (path) paths[engine] = path;
+    else delete paths[engine];
+    settings.value.engines = paths;
     await saveSettings();
   }
 
@@ -275,7 +299,7 @@ export function useSettings() {
     isFirstRun,
     migratedIwads,
     initSettings,
-    setGZDoomPath,
+    setEnginePath,
     setLibraryPath,
     toggleActiveMod,
     pruneActiveMods,

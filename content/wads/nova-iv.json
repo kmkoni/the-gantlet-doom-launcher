@@ -1,0 +1,46 @@
+{
+  "slug": "nova-iv",
+  "title": "NOVA IV",
+  "authors": [
+    {
+      "name": "obake"
+    },
+    {
+      "name": "novaseer"
+    },
+    {
+      "name": "NOVA IV contributors"
+    }
+  ],
+  "year": 2025,
+  "description": "A community megawad in the NOVA series, with maps by newcomers and returning contributors.",
+  "iwad": "doom2",
+  "type": "megawad",
+  "sourcePort": "mbf21",
+  "requires": [],
+  "downloads": [
+    {
+      "type": "idgames",
+      "url": "https://www.gamers.org/pub/idgames/levels/doom2/Ports/megawads/nova4.zip",
+      "filename": "nova4.zip"
+    }
+  ],
+  "thumbnail": "https://cdn.jsdelivr.net/gh/kmkoni/the-ultimate-rusted-doom-launcher@main/content/assets/thumbnails/nova-iv.webp",
+  "screenshots": [],
+  "youtubeVideos": [],
+  "awards": [
+    {
+      "type": "mention",
+      "year": 2025
+    }
+  ],
+  "tags": [],
+  "difficulty": "unknown",
+  "urls": [
+    "https://www.doomworld.com/cacowards/2025/",
+    "https://www.gamers.org/pub/idgames/levels/doom2/Ports/megawads/nova4.txt"
+  ],
+  "notes": "",
+  "_schemaVersion": 1,
+  "_source": "manual"
+}

@@ -1,0 +1,40 @@
+{
+  "slug": "a-machine-that-bleeds",
+  "title": "A Machine That Bleeds",
+  "authors": [
+    {
+      "name": "Treehouseminis"
+    }
+  ],
+  "year": 2026,
+  "description": "A descent into two large, nonlinear slaughter maps and a secret level.",
+  "iwad": "doom2",
+  "type": "episode",
+  "sourcePort": "mbf21",
+  "requires": [],
+  "downloads": [
+    {
+      "type": "direct",
+      "url": "https://cdn.modstalgia.com/files/6ad3ba108b8e5a6b28f9215a/AMTB-RC5.zip",
+      "filename": "AMTB-RC5.zip"
+    }
+  ],
+  "thumbnail": "https://cdn.jsdelivr.net/gh/kmkoni/the-ultimate-rusted-doom-launcher@main/content/assets/thumbnails/a-machine-that-bleeds.webp",
+  "screenshots": [],
+  "youtubeVideos": [],
+  "awards": [
+    {
+      "type": "cacoward",
+      "year": 2026
+    }
+  ],
+  "tags": [],
+  "difficulty": "unknown",
+  "urls": [
+    "https://www.doomworld.com/cacowards/2026/",
+    "https://modstalgia.com/doom-ii-hell-on-earth/mods/a-machine-that-bleeds"
+  ],
+  "notes": "",
+  "_schemaVersion": 1,
+  "_source": "manual"
+}

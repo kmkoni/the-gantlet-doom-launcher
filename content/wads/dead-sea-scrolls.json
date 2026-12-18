@@ -1,0 +1,46 @@
+{
+  "slug": "dead-sea-scrolls",
+  "title": "Dead Sea Scrolls",
+  "authors": [
+    {
+      "name": "BigEyeGuy"
+    },
+    {
+      "name": "Shapeless Cube"
+    },
+    {
+      "name": "MeatBallDemon"
+    }
+  ],
+  "year": 2025,
+  "description": "A nine-map Ultimate Doom episode that makes extensive use of classic engine tricks and custom behavior.",
+  "iwad": "doom",
+  "type": "episode",
+  "sourcePort": "vanilla",
+  "requires": [],
+  "downloads": [
+    {
+      "type": "idgames",
+      "url": "https://www.gamers.org/pub/idgames/levels/doom/d-f/dss.zip",
+      "filename": "dss.zip"
+    }
+  ],
+  "thumbnail": "https://cdn.jsdelivr.net/gh/kmkoni/the-ultimate-rusted-doom-launcher@main/content/assets/thumbnails/dead-sea-scrolls.webp",
+  "screenshots": [],
+  "youtubeVideos": [],
+  "awards": [
+    {
+      "type": "cacoward",
+      "year": 2025
+    }
+  ],
+  "tags": [],
+  "difficulty": "unknown",
+  "urls": [
+    "https://www.doomworld.com/cacowards/2025/",
+    "https://www.gamers.org/pub/idgames/levels/doom/d-f/dss.txt"
+  ],
+  "notes": "The WAD includes the DeHackEd changes for modern source ports.",
+  "_schemaVersion": 1,
+  "_source": "manual"
+}

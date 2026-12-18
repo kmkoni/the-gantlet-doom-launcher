@@ -2,22 +2,22 @@
 import { computed } from "vue";
 import type { WadEntry } from "../lib/schema";
 import { useDownload } from "../composables/useDownload";
+import { useSettings } from "../composables/useSettings";
 import { formatBytes } from "../lib/format";
 
 const { isDownloaded: checkDownloaded, isDownloading: checkDownloading, isInstalling: checkInstalling, getDownloadProgress } = useDownload();
 
 const props = defineProps<{
   wad: WadEntry;
-  /** Label when downloaded. Defaults to "Play" */
-  playLabel?: string;
-  /** Label when not downloaded. Defaults to "Download & Play" */
-  downloadLabel?: string;
-  /** "primary" = red CTA (Play view); "secondary" = gray (Mods view, where downloading is optional). */
-  downloadVariant?: "primary" | "secondary";
+  disabled?: boolean;
+  context?: string;
 }>();
 
 const emit = defineEmits<{ play: [wad: WadEntry] }>();
 
+const { settings } = useSettings();
+const isMod = computed(() => props.wad.type === "gameplay-mod");
+const isActive = computed(() => settings.value.activeMods.includes(props.wad.slug));
 const isDownloaded = computed(() => props.wad.type === "iwad" || checkDownloaded(props.wad.slug));
 const isInstalling = computed(() => checkInstalling(props.wad.slug));
 const isDownloading = computed(() => checkDownloading(props.wad.slug) || isInstalling.value);
@@ -37,13 +37,23 @@ const progressText = computed(() => {
   if (dp.total === 0) return `${formatBytes(dp.progress)}`;
   return `${formatBytes(dp.progress)} / ${formatBytes(dp.total)} (${progressPercent.value}%)`;
 });
+
+const actionLabel = computed(() => {
+  if (isDownloading.value) return progressText.value;
+  if (isMod.value) {
+    if (!isDownloaded.value) return "Download mod";
+    return isActive.value ? "Disable mod" : "Enable mod";
+  }
+  return isDownloaded.value ? "▶ Play" : "Download & Play";
+});
 </script>
 
 <template>
   <button
-    class="w-full rounded px-3 py-1.5 text-sm font-medium text-white transition-colors relative overflow-hidden"
-    :class="isDownloading ? 'bg-zinc-700 cursor-wait' : isDownloaded ? 'bg-green-600 hover:bg-green-500' : (downloadVariant === 'secondary' ? 'bg-zinc-600 hover:bg-zinc-500' : 'bg-red-600 hover:bg-red-500')"
-    :disabled="isDownloading"
+    class="doom-action relative w-full overflow-hidden px-3 py-2 text-sm text-white transition-colors"
+    :class="isDownloading ? 'bg-zinc-700 cursor-wait' : isMod && !isActive ? 'bg-zinc-700 hover:bg-zinc-600' : 'bg-red-800 hover:bg-red-700'"
+    :disabled="isDownloading || disabled"
+    :aria-label="context ? `${actionLabel} ${context}` : undefined"
     @click="emit('play', wad)"
   >
     <!-- Progress bar background -->
@@ -53,7 +63,7 @@ const progressText = computed(() => {
       :style="{ width: `${progressPercent}%` }"
     />
     <span class="relative z-10">
-      {{ isDownloading ? progressText : isDownloaded ? `\u25B6 ${playLabel ?? 'Play'}` : `${downloadLabel ?? 'Download & Play'}` }}
+      {{ actionLabel }}
     </span>
   </button>
 </template>

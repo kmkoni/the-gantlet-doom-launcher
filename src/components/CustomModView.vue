@@ -8,6 +8,7 @@ import { useSettings } from "../composables/useSettings";
 import { useCustomImport, discardPickedZip, type PickedZip } from "../composables/useCustomImport";
 import { type FileInspection } from "../lib/wadInspect";
 import { basenameOf } from "../lib/platform";
+import { launchEngineChoices } from "../lib/doomEngines";
 import {
   KNOWN_FLAGS,
   SKILL_OPTIONS,
@@ -122,14 +123,7 @@ onUnmounted(() => {
   void discardPickedZip(pickedZip.value);
 });
 
-const engineName = computed(() => {
-  const raw = settings.value.gzdoomPath;
-  if (!raw) return "gzdoom";
-  const baseName = raw.split(/[\\/]/).pop() ?? "gzdoom";
-  const dot = baseName.lastIndexOf(".");
-  const stem = dot > 0 ? baseName.slice(0, dot) : baseName;
-  return stem.toLowerCase().includes("uzdoom") ? "uzdoom" : "gzdoom";
-});
+const engineName = computed(() => launchEngineChoices(settings.value.engines, false, false)[0]?.engine ?? "gzdoom");
 
 const heading = computed(() => editing.value ? "Edit custom WAD or mod" : "Add custom WAD or mod");
 

@@ -1,0 +1,40 @@
+{
+  "slug": "in-the-doghouse",
+  "title": "In the Doghouse",
+  "authors": [
+    {
+      "name": "Arbys550"
+    }
+  ],
+  "year": 2025,
+  "description": "A Doom II megawad with large fights and a soundtrack by the mapper. Runs in Boom-compatible ports.",
+  "iwad": "doom2",
+  "type": "megawad",
+  "sourcePort": "boom",
+  "requires": [],
+  "downloads": [
+    {
+      "type": "idgames",
+      "url": "https://www.gamers.org/pub/idgames/levels/doom2/Ports/megawads/doghouse.zip",
+      "filename": "doghouse.zip"
+    }
+  ],
+  "thumbnail": "https://cdn.jsdelivr.net/gh/kmkoni/the-ultimate-rusted-doom-launcher@main/content/assets/thumbnails/in-the-doghouse.webp",
+  "screenshots": [],
+  "youtubeVideos": [],
+  "awards": [
+    {
+      "type": "cacoward",
+      "year": 2025
+    }
+  ],
+  "tags": [],
+  "difficulty": "unknown",
+  "urls": [
+    "https://www.doomworld.com/cacowards/2025/",
+    "https://www.gamers.org/pub/idgames/levels/doom2/Ports/megawads/doghouse.txt"
+  ],
+  "notes": "",
+  "_schemaVersion": 1,
+  "_source": "manual"
+}

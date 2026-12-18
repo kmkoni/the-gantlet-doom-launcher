@@ -1,14 +1,16 @@
 <script setup lang="ts">
-import { ref, onMounted } from "vue";
-import { ScrollText, Skull, MapPin, KeyRound, Package, Clock, ChevronDown, ChevronRight } from "@lucide/vue";
+import { ref, watch } from "vue";
+import { ScrollText, Skull, MapPin, KeyRound, Package, Clock, ChevronDown, ChevronRight, RotateCcw } from "@lucide/vue";
 import { useGameplayLog, getDeathCount, getLevelsVisited } from "../composables/useGameplayLog";
 import type { GameplayLog, GameEvent } from "../composables/useGameplayLog";
 import type { WadEntry } from "../lib/schema";
 import { formatMs, getDateKey, formatDateHeader } from "../lib/format";
+import { ENGINE_NAMES } from "../lib/doomEngines";
+import { SKILL_FULL_NAMES } from "../lib/statsSchema";
 
 interface SessionEntry {
   log: GameplayLog;
-  wadTitle: string;
+  wad: WadEntry;
   deathCount: number;
   levelsVisited: string[];
 }
@@ -21,9 +23,11 @@ interface DateGroup {
 
 const props = defineProps<{
   wads: WadEntry[];
+  launchBusy: boolean;
 }>();
+const emit = defineEmits<{ relaunch: [wad: WadEntry, log: GameplayLog] }>();
 
-const { loadAllGameplayLogs } = useGameplayLog();
+const { loadAllGameplayLogs, logsRevision } = useGameplayLog();
 
 const dateGroups = ref<DateGroup[]>([]);
 const loading = ref(true);
@@ -85,8 +89,9 @@ function getInterestingEvents(events: GameEvent[]): GameEvent[] {
   return events.filter(e => e.type !== "message");
 }
 
-onMounted(async () => {
-  loading.value = true;
+watch(logsRevision, async (_revision, _previous, onCleanup) => {
+  let stale = false;
+  onCleanup(() => { stale = true; });
 
   // Collect all sessions with metadata
   const entries: { dateKey: string; date: string; session: SessionEntry }[] = [];
@@ -100,7 +105,7 @@ onMounted(async () => {
         date: log.startedAt,
         session: {
           log,
-          wadTitle: wad.title,
+          wad,
           deathCount: getDeathCount(log),
           levelsVisited: getLevelsVisited(log),
         },
@@ -130,9 +135,11 @@ onMounted(async () => {
     sessions: groupedByDate[dateKey],
   }));
 
-  dateGroups.value = result;
-  loading.value = false;
-});
+  if (!stale) {
+    dateGroups.value = result;
+    loading.value = false;
+  }
+}, { immediate: true });
 </script>
 
 <template>
@@ -163,47 +170,67 @@ onMounted(async () => {
             :key="getSessionKey(session.log)"
             class="bg-zinc-900/50 rounded-lg overflow-hidden"
           >
-            <!-- Session Header (clickable) -->
-            <button
-              @click="toggleSession(session.log)"
-              class="w-full flex items-center gap-4 p-4 hover:bg-zinc-800/50 transition-colors text-left"
-            >
-              <!-- Expand/Collapse Icon -->
-              <component
-                :is="isExpanded(session.log) ? ChevronDown : ChevronRight"
-                :size="16"
-                class="text-zinc-500 flex-shrink-0"
-              />
+            <div class="flex items-stretch">
+              <!-- Session Header (clickable) -->
+              <button
+                @click="toggleSession(session.log)"
+                :aria-expanded="isExpanded(session.log)"
+                class="flex min-w-0 flex-1 items-center gap-3 p-4 text-left transition-colors hover:bg-zinc-800/50"
+              >
+                <!-- Expand/Collapse Icon -->
+                <component
+                  :is="isExpanded(session.log) ? ChevronDown : ChevronRight"
+                  :size="16"
+                  class="text-zinc-500 flex-shrink-0"
+                />
 
-              <!-- WAD Title -->
-              <div class="flex-1 min-w-0">
-                <span class="text-zinc-200 font-medium">{{ session.wadTitle }}</span>
-              </div>
-
-              <!-- Stats Summary -->
-              <div class="flex items-center gap-6 text-xs font-mono tabular-nums">
-                <!-- Deaths -->
-                <div class="flex items-center gap-1.5" title="Deaths">
-                  <Skull :size="12" class="text-red-400/70" />
-                  <span class="text-red-400">{{ session.deathCount }}</span>
+                <!-- WAD Title -->
+                <div class="flex-1 min-w-0">
+                  <span class="text-zinc-200 font-medium">{{ session.wad.title }}</span>
+                  <p class="mt-0.5 text-xs text-zinc-400">
+                    <template v-if="session.log.launch">{{ ENGINE_NAMES[session.log.launch.engine] }} · </template>
+                    {{ SKILL_FULL_NAMES[session.log.skill] }}<template v-if="session.levelsVisited[0]"> · {{ session.levelsVisited[0] }}</template>
+                  </p>
                 </div>
 
-                <!-- Levels -->
-                <div class="flex items-center gap-1.5" title="Levels visited">
-                  <MapPin :size="12" class="text-emerald-400/70" />
-                  <span class="text-emerald-400">{{ session.levelsVisited.length }}</span>
-                </div>
+                <!-- Stats Summary -->
+                <div class="flex items-center gap-6 text-xs font-mono tabular-nums">
+                  <!-- Deaths -->
+                  <div class="flex items-center gap-1.5" title="Deaths">
+                    <Skull :size="12" class="text-red-400/70" />
+                    <span class="text-red-400">{{ session.deathCount }}</span>
+                  </div>
 
-                <!-- Duration -->
-                <div class="flex items-center gap-1.5 text-zinc-400" title="Duration">
-                  <Clock :size="12" class="text-zinc-500/70" />
-                  <span>{{ formatMs(session.log.durationMs) }}</span>
+                  <!-- Levels -->
+                  <div class="flex items-center gap-1.5" title="Levels visited">
+                    <MapPin :size="12" class="text-emerald-400/70" />
+                    <span class="text-emerald-400">{{ session.levelsVisited.length }}</span>
+                  </div>
+
+                  <!-- Duration -->
+                  <div class="flex items-center gap-1.5 text-zinc-400" title="Duration">
+                    <Clock :size="12" class="text-zinc-500/70" />
+                    <span>{{ formatMs(session.log.durationMs) }}</span>
+                  </div>
                 </div>
-              </div>
-            </button>
+              </button>
+              <button
+                type="button"
+                class="my-2 mr-2 grid w-10 shrink-0 place-items-center rounded border border-zinc-700 text-amber-200 transition-colors hover:bg-zinc-700 disabled:opacity-40"
+                :title="session.log.launch ? 'Relaunch with recorded settings' : 'Relaunch using the recorded skill and starting map'"
+                :aria-label="`Relaunch ${session.wad.title} session`"
+                :disabled="launchBusy"
+                @click="emit('relaunch', session.wad, session.log)"
+              >
+                <RotateCcw :size="17" aria-hidden="true" />
+              </button>
+            </div>
 
             <!-- Expanded Event Timeline (inline, no scroll) -->
             <template v-if="isExpanded(session.log)">
+              <p v-if="session.log.launch?.mods.length" class="border-t border-zinc-800 px-4 py-2 text-xs text-zinc-400">
+                Gameplay mods · {{ session.log.launch.mods.map(slug => wads.find(wad => wad.slug === slug)?.title ?? slug).join(", ") }}
+              </p>
               <div
                 v-for="(event, idx) in getInterestingEvents(session.log.events)"
                 :key="idx"

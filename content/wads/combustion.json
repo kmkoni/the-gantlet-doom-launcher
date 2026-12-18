@@ -1,0 +1,40 @@
+{
+  "slug": "combustion",
+  "title": "Combustion",
+  "authors": [
+    {
+      "name": "Fiendish"
+    }
+  ],
+  "year": 2025,
+  "description": "Five vanilla-compatible Doom II maps and an extra stage.",
+  "iwad": "doom2",
+  "type": "episode",
+  "sourcePort": "vanilla",
+  "requires": [],
+  "downloads": [
+    {
+      "type": "idgames",
+      "url": "https://www.gamers.org/pub/idgames/levels/doom2/a-c/combust.zip",
+      "filename": "combust.zip"
+    }
+  ],
+  "thumbnail": "https://cdn.jsdelivr.net/gh/kmkoni/the-ultimate-rusted-doom-launcher@main/content/assets/thumbnails/combustion.webp",
+  "screenshots": [],
+  "youtubeVideos": [],
+  "awards": [
+    {
+      "type": "mention",
+      "year": 2025
+    }
+  ],
+  "tags": [],
+  "difficulty": "unknown",
+  "urls": [
+    "https://www.doomworld.com/cacowards/2025/",
+    "https://www.gamers.org/pub/idgames/levels/doom2/a-c/combust.txt"
+  ],
+  "notes": "",
+  "_schemaVersion": 1,
+  "_source": "manual"
+}

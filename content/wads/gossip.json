@@ -1,0 +1,40 @@
+{
+  "slug": "gossip",
+  "title": "Gossip",
+  "authors": [
+    {
+      "name": "Touchdown"
+    }
+  ],
+  "year": 2025,
+  "description": "Eight expansive maps built around exploration, disorientation, and atmosphere, with an original soundtrack.",
+  "iwad": "doom2",
+  "type": "episode",
+  "sourcePort": "boom",
+  "requires": [],
+  "downloads": [
+    {
+      "type": "idgames",
+      "url": "https://www.gamers.org/pub/idgames/levels/doom2/Ports/g-i/gossip_v1_5.zip",
+      "filename": "gossip_v1_5.zip"
+    }
+  ],
+  "thumbnail": "https://cdn.jsdelivr.net/gh/kmkoni/the-ultimate-rusted-doom-launcher@main/content/assets/thumbnails/gossip.webp",
+  "screenshots": [],
+  "youtubeVideos": [],
+  "awards": [
+    {
+      "type": "cacoward",
+      "year": 2025
+    }
+  ],
+  "tags": [],
+  "difficulty": "unknown",
+  "urls": [
+    "https://www.doomworld.com/cacowards/2025/",
+    "https://www.gamers.org/pub/idgames/levels/doom2/Ports/g-i/gossip_v1_5.txt"
+  ],
+  "notes": "The archive includes the optional weapon-sprite variant.",
+  "_schemaVersion": 1,
+  "_source": "manual"
+}

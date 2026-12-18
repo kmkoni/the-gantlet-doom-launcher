@@ -205,31 +205,87 @@ impl GZDoomSession {
     }
 }
 
-/// Sanity check that a configured engine path names a GZDoom-family binary
+/// Sanity check that a configured engine path names a supported Doom binary
 /// before we exec it. This guards against misconfiguration (picking the
 /// wrong file in Settings), not a hostile webview — it is not a security
 /// boundary. The executable's basename must name the engine; a mere
 /// substring anywhere in the path (/tmp/gzdoom-stuff/other) doesn't pass.
-fn validate_engine_path(engine_path: &str) -> Result<(), String> {
-    let stem = Path::new(engine_path)
+fn validate_engine_path(engine_path: &str) -> Result<String, String> {
+    let basename = engine_path.rsplit(['/', '\\']).next().unwrap_or_default();
+    let stem = Path::new(basename)
         .file_stem()
         .map(|s| s.to_string_lossy().to_lowercase())
         .unwrap_or_default();
-    if stem.contains("gzdoom") || stem.contains("uzdoom") {
-        Ok(())
+    if ["gzdoom", "uzdoom", "dsda-doom"]
+        .iter()
+        .any(|name| stem.contains(name))
+    {
+        Ok(stem)
     } else {
         Err(format!(
-            "Invalid engine path: expected a GZDoom/UZDoom executable, got '{}'",
+            "Invalid engine path: expected a GZDoom, UZDoom or DSDA-Doom executable, got '{}'",
             engine_path
         ))
     }
 }
 
-/// Get the version of GZDoom/UZDoom from the app bundle's Info.plist.
-/// Returns the version string (e.g., "g4.14.2") or an error.
+fn selected_engine_path(selected: &str) -> Result<std::path::PathBuf, String> {
+    let path = Path::new(selected);
+    let executable = if path.extension().is_some_and(|ext| ext.eq_ignore_ascii_case("app")) {
+        let name = path.file_stem().unwrap_or_default().to_string_lossy().to_lowercase();
+        if name == "dsda-launcher" {
+            path.join("Contents/Resources/dsda-doom")
+        } else {
+            let stem = validate_engine_path(selected)?;
+            path.join("Contents/MacOS").join(stem)
+        }
+    } else {
+        validate_engine_path(selected)?;
+        path.to_path_buf()
+    };
+    Ok(executable)
+}
+
+#[tauri::command]
+fn resolve_engine_path(selected: String) -> Result<String, String> {
+    let executable = selected_engine_path(&selected)?;
+    if !executable.is_file() {
+        return Err(format!("Doom engine executable missing at '{}'", executable.display()));
+    }
+    Ok(executable.to_string_lossy().into_owned())
+}
+
+/// Read the version of the configured Doom engine.
 #[tauri::command]
 async fn get_engine_version(engine_path: String) -> Result<String, String> {
-    validate_engine_path(&engine_path)?;
+    let stem = validate_engine_path(&engine_path)?;
+    if stem.contains("dsda-doom") {
+        let mut command = Command::new(&engine_path);
+        #[cfg(target_os = "windows")]
+        {
+            use std::os::windows::process::CommandExt;
+            const CREATE_NO_WINDOW: u32 = 0x08000000;
+            command.creation_flags(CREATE_NO_WINDOW);
+        }
+        let output = command
+            .arg("-v")
+            .output()
+            .map_err(|e| format!("Failed to run DSDA-Doom with -v: {e}"))?;
+        let stdout = String::from_utf8_lossy(&output.stdout);
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        return stdout
+            .lines()
+            .chain(stderr.lines())
+            .map(str::trim)
+            .find_map(|line| {
+                let (name, rest) = line.split_once(' ')?;
+                if !name.eq_ignore_ascii_case("dsda-doom") {
+                    return None;
+                }
+                rest.split_whitespace().next().map(str::to_owned)
+            })
+            .ok_or_else(|| format!("DSDA-Doom did not report its version ({})", output.status));
+    }
     get_engine_version_impl(&engine_path)
 }
 
@@ -384,7 +440,7 @@ fn get_engine_version_impl(engine_path: &str) -> Result<String, String> {
     }
 }
 
-/// Launch GZDoom/UZDoom with the specified executable path and arguments.
+/// Launch the configured Doom engine with the specified executable path and arguments.
 /// Captures stdout/stderr for later retrieval via get_gzdoom_log and emits
 /// a "gzdoom-exited" event when the process ends.
 #[tauri::command]
@@ -398,15 +454,14 @@ async fn launch_gzdoom(
 
     // Create a new session (replaces any previous one)
     let session = Arc::new(Mutex::new(GZDoomSession::new()));
-    *log.0.lock().unwrap() = Some(session.clone());
-
-    // Spawn GZDoom with piped stdout/stderr
+    // Spawn the engine with piped stdout/stderr
     let mut child = Command::new(&gzdoom_path)
         .args(&args)
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .spawn()
         .map_err(|e| format!("Failed to launch engine at '{}': {}", gzdoom_path, e))?;
+    *log.0.lock().unwrap() = Some(session.clone());
 
     // Take ownership of stdout and stderr
     let stdout = child.stdout.take();
@@ -476,13 +531,26 @@ async fn get_gzdoom_log(log: State<'_, GzdoomLog>) -> Result<Option<Vec<(u64, St
 
 #[cfg(test)]
 mod tests {
-    use super::validate_engine_path;
+    use super::{selected_engine_path, validate_engine_path};
+
+    #[test]
+    fn selects_the_bundled_dsda_engine_instead_of_its_launcher() {
+        let bundle = std::path::Path::new("/Applications/dsda-launcher.app");
+        assert_eq!(
+            selected_engine_path(bundle.to_str().unwrap()).unwrap(),
+            bundle.join("Contents/Resources/dsda-doom"),
+        );
+        assert!(selected_engine_path("/Applications/Other.app").is_err());
+    }
 
     #[test]
     fn accepts_engine_basenames_rejects_substring_paths() {
         assert!(validate_engine_path("/Applications/GZDoom.app/Contents/MacOS/gzdoom").is_ok());
         assert!(validate_engine_path("C:\\Program Files\\UZDoom\\uzdoom.exe").is_ok());
         assert!(validate_engine_path("/opt/homebrew/bin/gzdoom-4.11").is_ok());
+        assert!(validate_engine_path("/opt/homebrew/opt/dsda-doom/bin/dsda-doom").is_ok());
+        assert!(validate_engine_path("C:\\Games\\DSDA-Doom\\dsda-doom.exe").is_ok());
+        assert!(validate_engine_path("C:\\Games\\DSDA-Doom\\other.exe").is_err());
         // "gzdoom" in a parent directory is not enough.
         assert!(validate_engine_path("/tmp/gzdoom-evil/malware").is_err());
         assert!(validate_engine_path("/usr/bin/doom").is_err());
@@ -501,6 +569,21 @@ pub fn run() {
         .plugin(tauri_plugin_upload::init())
         .manage(GzdoomLog(Mutex::new(None)))
         .setup(|app| {
+            #[cfg(target_os = "macos")]
+            if let Some(window) = app.get_webview_window("main") {
+                use objc2_app_kit::{
+                    NSAppearance, NSAppearanceCustomization, NSAppearanceNameDarkAqua, NSColor,
+                    NSWindow,
+                };
+                // Tauri setup runs on the main thread and owns this native window.
+                let window = unsafe { &*window.ns_window()?.cast::<NSWindow>() };
+                let appearance = unsafe { NSAppearance::appearanceNamed(NSAppearanceNameDarkAqua) };
+                window.setAppearance(appearance.as_deref());
+                let color = NSColor::colorWithSRGBRed_green_blue_alpha(
+                    22.0 / 255.0, 24.0 / 255.0, 20.0 / 255.0, 1.0,
+                );
+                window.setBackgroundColor(Some(&color));
+            }
             let app_data_dir = app.path().app_data_dir()?;
             std::fs::create_dir_all(&app_data_dir)
                 .map_err(|e| format!("Failed to create app data dir: {e}"))?;
@@ -510,6 +593,7 @@ pub fn run() {
             launch_gzdoom,
             get_gzdoom_log,
             get_engine_version,
+            resolve_engine_path,
             read_launcher_downloads,
             write_launcher_downloads,
             import_custom_wad,
@@ -526,6 +610,39 @@ pub fn run() {
             cleanup_temp_dir,
             collect_known_wads
         ]);
+
+    #[cfg(target_os = "macos")]
+    let builder = builder.on_page_load(|webview, payload| {
+        use objc2_app_kit::NSWindow;
+        use objc2_foundation::NSString;
+
+        let window = webview.window();
+        if window.label() != "main" || payload.event() != tauri::webview::PageLoadEvent::Finished {
+            return;
+        }
+        let handle = window.clone();
+        let _ = window.run_on_main_thread(move || {
+            if let Ok(native) = handle.ns_window() {
+                // AppKit can reposition the initial window until the first page loads.
+                let native = unsafe { &*native.cast::<NSWindow>() };
+                if native.frameAutosaveName().is_empty() {
+                    let name = NSString::from_str("LauncherMain");
+                    let _ = native.setFrameUsingName(&name);
+                    let _ = native.setFrameAutosaveName(&name);
+                }
+            }
+        });
+    });
+
+    #[cfg(any(target_os = "windows", target_os = "linux"))]
+    let builder = {
+        use tauri_plugin_window_state::{Builder, StateFlags};
+        builder.plugin(
+            Builder::default()
+                .with_state_flags(StateFlags::SIZE | StateFlags::POSITION | StateFlags::MAXIMIZED)
+                .build(),
+        )
+    };
 
     // MCP bridge for Claude Code debugging (dev mode only)
     #[cfg(debug_assertions)]

@@ -7,8 +7,10 @@ import { useLevelNames } from "../composables/useLevelNames";
 import { formatTics } from "../lib/format";
 import { SKILL_FULL_NAMES } from "../lib/statsSchema";
 import DownloadPlayButton from "./DownloadPlayButton.vue";
+import DoomedRating from "./DoomedRating.vue";
 import WadLinks from "./WadLinks.vue";
 import { getWadLinks } from "../lib/wadLinks";
+import { resolveArtworkUrl } from "../lib/constants";
 
 const { isDownloaded: checkDownloaded } = useDownload();
 const { getCachedPlaySummary } = useStats();
@@ -19,14 +21,6 @@ const TYPE_LABELS: Record<WadEntry["type"], string> = {
   "single-level": "Level", episode: "Episode", megawad: "Megawad",
   "gameplay-mod": "Mod", "total-conversion": "TC", "resource-pack": "Resources",
   deathmatch: "Deathmatch",
-};
-
-const DIFFICULTY_CONFIG: Record<WadEntry["difficulty"], { label: string; color: string }> = {
-  easy: { label: "Easy", color: "bg-green-600" },
-  medium: { label: "Medium", color: "bg-yellow-600" },
-  hard: { label: "Hard", color: "bg-orange-600" },
-  slaughter: { label: "Slaughter", color: "bg-red-600" },
-  unknown: { label: "", color: "" },
 };
 
 const props = defineProps<{
@@ -58,11 +52,18 @@ function playLevel(levelname: string) {
 // State
 const showStatsModal = ref(false);
 const levelNamesLoaded = ref(false);
+const failedThumbnail = ref(false);
 
-// Get thumbnail image URL (prefer dedicated thumbnail, fall back to first screenshot)
+watch(() => props.wad.slug, () => {
+  failedThumbnail.value = false;
+});
+
+// Get thumbnail image URL (prefer dedicated thumbnail, fall back to first valid screenshot)
 const thumbnailUrl = computed(() => {
-  if (props.wad.thumbnail) return props.wad.thumbnail;
-  if (props.wad.screenshots.length > 0) return props.wad.screenshots[0].url;
+  if (failedThumbnail.value) return null;
+  if (props.wad.thumbnail) return resolveArtworkUrl(props.wad.thumbnail);
+  const validScreenshot = props.wad.screenshots.find(s => s.url && !s.url.includes("doomwiki.org"));
+  if (validScreenshot) return resolveArtworkUrl(validScreenshot.url);
   return null;
 });
 
@@ -77,7 +78,7 @@ watch(showStatsModal, async (isOpen) => {
 </script>
 
 <template>
-  <div class="flex h-full flex-col overflow-hidden rounded-lg bg-zinc-800 shadow-lg">
+  <div class="doom-panel flex h-full flex-col overflow-hidden bg-zinc-800">
     <!-- 16:9 aspect ratio thumbnail area -->
     <div class="relative aspect-video overflow-hidden bg-zinc-900">
       <!-- Screenshot/thumbnail image -->
@@ -86,20 +87,24 @@ watch(showStatsModal, async (isOpen) => {
         :src="thumbnailUrl"
         :alt="wad.title"
         class="absolute inset-0 w-full h-full object-cover"
+        @error="failedThumbnail = true"
       />
 
       <!-- Fallback for WADs without thumbnail or screenshots -->
       <div
         v-else
-        class="absolute inset-0 flex items-center justify-center bg-red-900 px-4 text-center"
+        class="doom-card-placeholder absolute inset-0 flex items-center justify-center px-4 text-center"
       >
         <span class="text-xl text-red-200 font-bold leading-tight line-clamp-3">{{ wad.title }}</span>
       </div>
     </div>
 
     <div class="flex flex-1 flex-col p-3">
-      <h3 class="truncate font-semibold text-zinc-100">{{ wad.title }}</h3>
-      <p class="truncate text-sm text-zinc-400">{{ wad.authors.map(a => a.name).join(", ") }} • {{ wad.year }} • {{ TYPE_LABELS[wad.type] }}<template v-if="wad.difficulty !== 'unknown'"> • {{ DIFFICULTY_CONFIG[wad.difficulty].label }}</template></p>
+      <div class="flex flex-wrap items-start gap-x-2 gap-y-1">
+        <h3 class="min-w-0 truncate font-semibold text-zinc-100">{{ wad.title }}</h3>
+        <DoomedRating :slug="wad.slug" :title="wad.title" />
+      </div>
+      <p class="truncate text-sm text-zinc-400">{{ wad.authors.map(a => a.name).join(", ") }} • {{ wad.year }} • {{ TYPE_LABELS[wad.type] }}</p>
 
       <!-- Save/Progress info (clickable to show details) -->
       <button

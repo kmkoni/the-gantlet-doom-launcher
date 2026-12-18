@@ -1,0 +1,40 @@
+{
+  "slug": "drake-obrien-ovational-megawad",
+  "title": "Drake O’Brien Ovational Megawad",
+  "authors": [
+    {
+      "name": "MtPain27 and friends"
+    }
+  ],
+  "year": 2025,
+  "description": "A TNT: Evilution tribute that builds on the sprawling layouts and lonely atmosphere of Drake O’Brien’s maps.",
+  "iwad": "tnt",
+  "type": "megawad",
+  "sourcePort": "limit_removing",
+  "requires": [],
+  "downloads": [
+    {
+      "type": "idgames",
+      "url": "https://www.gamers.org/pub/idgames/levels/doom2/Ports/megawads/drake.zip",
+      "filename": "drake.zip"
+    }
+  ],
+  "thumbnail": "https://cdn.jsdelivr.net/gh/kmkoni/the-ultimate-rusted-doom-launcher@main/content/assets/thumbnails/drake-obrien-ovational-megawad.webp",
+  "screenshots": [],
+  "youtubeVideos": [],
+  "awards": [
+    {
+      "type": "cacoward",
+      "year": 2025
+    }
+  ],
+  "tags": [],
+  "difficulty": "unknown",
+  "urls": [
+    "https://www.doomworld.com/cacowards/2025/",
+    "https://www.gamers.org/pub/idgames/levels/doom2/Ports/megawads/drake.txt"
+  ],
+  "notes": "Requires the TNT: Evilution IWAD.",
+  "_schemaVersion": 1,
+  "_source": "manual"
+}

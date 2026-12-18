@@ -20,6 +20,7 @@ const props = defineProps<{
   itemCount: number;
   filteredCount: number;
   initialSearch?: string;
+  searchPlaceholder?: string;
 }>();
 
 const emit = defineEmits<{
@@ -141,7 +142,7 @@ function isFilterActive(key: string): boolean {
         :value="search"
         data-filter-search
         type="text"
-        placeholder="Search name or vibe..."
+        :placeholder="searchPlaceholder ?? 'Search name or vibe...'"
         class="w-full h-8 pl-8 pr-7 text-xs bg-zinc-800/50 border border-zinc-600 rounded-md text-zinc-100 placeholder-zinc-400 focus:outline-none focus:border-zinc-500 transition-all"
         @input="updateSearch(($event.target as HTMLInputElement).value)"
         @focus="searchFocused = true"
@@ -225,7 +226,7 @@ function isFilterActive(key: string): boolean {
     </button>
 
     <!-- Sort -->
-    <div class="relative" data-dropdown>
+    <div v-if="sortOptions.length" class="relative" data-dropdown>
       <button
         class="h-8 px-2.5 text-xs rounded-md border border-zinc-600 bg-zinc-800/50 text-zinc-300 hover:text-zinc-100 hover:border-zinc-500 transition-all flex items-center gap-1"
         @click="openDropdown = openDropdown === 'sort' ? null : 'sort'"

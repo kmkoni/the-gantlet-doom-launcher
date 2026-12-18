@@ -1,0 +1,40 @@
+{
+  "slug": "sunless-empire",
+  "title": "Sunless Empire",
+  "authors": [
+    {
+      "name": "Waffle House Team"
+    }
+  ],
+  "year": 2025,
+  "description": "Ten Aztec-inspired maps and a bonus map take Doom II through temples and ruins.",
+  "iwad": "doom2",
+  "type": "episode",
+  "sourcePort": "mbf21",
+  "requires": [],
+  "downloads": [
+    {
+      "type": "idgames",
+      "url": "https://www.gamers.org/pub/idgames/levels/doom2/Ports/s-u/sunless.zip",
+      "filename": "sunless.zip"
+    }
+  ],
+  "thumbnail": "https://cdn.jsdelivr.net/gh/kmkoni/the-ultimate-rusted-doom-launcher@main/content/assets/thumbnails/sunless-empire.webp",
+  "screenshots": [],
+  "youtubeVideos": [],
+  "awards": [
+    {
+      "type": "runner-up",
+      "year": 2025
+    }
+  ],
+  "tags": [],
+  "difficulty": "unknown",
+  "urls": [
+    "https://www.doomworld.com/cacowards/2025/",
+    "https://www.gamers.org/pub/idgames/levels/doom2/Ports/s-u/sunless.txt"
+  ],
+  "notes": "",
+  "_schemaVersion": 1,
+  "_source": "manual"
+}

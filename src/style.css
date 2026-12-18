@@ -2,8 +2,200 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  color-scheme: dark;
+  background-color: #161814;
+}
+
 body {
   margin: 0;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen,
     Ubuntu, Cantarell, "Open Sans", "Helvetica Neue", sans-serif;
+}
+
+.doom-shell {
+  display: grid;
+  grid-template: "sidebar masthead" auto "sidebar content" minmax(0, 1fr) / 76px minmax(0, 1fr);
+  background:
+    linear-gradient(155deg, #11150d62, #11140ee0 80%),
+    var(--doom-stone, none) 0 0 / 128px 128px repeat,
+    repeating-linear-gradient(0deg, #080a08a0 0 2px, #858b5b22 2px 3px, transparent 3px 44px),
+    repeating-linear-gradient(90deg, #080a085e 0 2px, transparent 2px 88px),
+    #23271d;
+}
+
+.doom-shell,
+.doom-masthead,
+.doom-sidebar,
+.doom-panel,
+.doom-card-placeholder,
+.doom-uac,
+.doom-title-glyphs img {
+  image-rendering: pixelated;
+}
+
+.doom-panel img {
+  image-rendering: auto;
+}
+
+.doom-masthead {
+  grid-area: masthead;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  min-height: 68px;
+  padding: 8px clamp(14px, 3vw, 32px) 12px;
+  border-top: 1px solid #8b8975;
+  border-bottom: 1px solid #8a6842;
+  background:
+    linear-gradient(#3c191264, #3c191264) bottom / 100% 5px no-repeat,
+    var(--doom-lava, none) bottom left / 64px 5px repeat-x,
+    repeating-linear-gradient(135deg, #877039 0 7px, #1b1d18 7px 14px) bottom / 100% 5px no-repeat,
+    linear-gradient(90deg, #10110f80, #211e17b3),
+    var(--doom-panel, none) 0 0 / 128px 128px repeat,
+    repeating-linear-gradient(90deg, #d7d8c506 0 1px, transparent 1px 4px),
+    linear-gradient(180deg, #393e34, #20241d);
+  box-shadow: 0 2px 0 #0c0e0a, inset 0 3px #11140f;
+}
+
+.doom-uac {
+  flex: 0 0 auto;
+  width: clamp(56px, 12vw, 104px);
+  height: 50px;
+  object-fit: cover;
+  object-position: center 52%;
+  border: 1px solid #7f7c6b;
+  box-shadow: 2px 2px #11120d;
+}
+
+.doom-wordmark {
+  color: #e2e2d3;
+  font-family: "Arial Black", "Avenir Next", system-ui, sans-serif;
+  font-weight: 900;
+  line-height: 1.1;
+  letter-spacing: .045em;
+  text-transform: uppercase;
+  text-shadow: 2px 2px #0b0d0a;
+}
+
+.doom-masthead .doom-wordmark {
+  font-size: clamp(.875rem, 2.4vw, 1.45rem);
+}
+
+.doom-title-glyphs {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: inherit;
+  gap: .3em .48em;
+  vertical-align: middle;
+}
+
+.doom-title-glyphs img {
+  height: .9em;
+  width: auto;
+  filter: brightness(1.4) drop-shadow(2px 2px #0b0d0a);
+}
+
+#about-title .doom-title-glyphs {
+  justify-content: center;
+}
+
+.doom-sidebar {
+  grid-area: sidebar;
+  overflow: auto;
+  border-right: 1px solid #77796a;
+  background:
+    linear-gradient(90deg, #11151080, #1c2019c9),
+    var(--doom-rail, none) center top / 112px 112px repeat,
+    repeating-linear-gradient(0deg, #d7d8c509 0 1px, transparent 1px 4px),
+    linear-gradient(90deg, #363b33, #232821);
+  box-shadow: inset -3px 0 #121510;
+}
+
+.doom-nav-button {
+  color: #c1c4b2;
+  border: 1px solid transparent;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  text-shadow: 0 1px 2px #000, 0 0 5px #000c;
+}
+
+.doom-nav-button:hover {
+  background: #41473a;
+  color: #f3edc9;
+}
+
+.doom-nav-button[aria-current] {
+  border-color: #946051 #392b20 #261814 #ee5845;
+  color: #ffe29d;
+  background: linear-gradient(165deg, #65352c, #32221e);
+  box-shadow: inset 2px 0 #ec4938, inset 0 -2px #120d0a;
+}
+
+.doom-content {
+  grid-area: content;
+  scrollbar-color: #686b58 #20241b;
+}
+
+.doom-panel,
+.doom-action,
+.doom-emblem {
+  border: 1px solid #828475;
+  border-right-color: #1c2018;
+  border-bottom-color: #181b15;
+  box-shadow: 0 2px 0 #11140d, 0 4px 10px #090b0799;
+}
+
+.doom-panel {
+  border-radius: 2px;
+  background-image: linear-gradient(#1c1f19e0, #191b16ef), var(--doom-panel, none);
+  background-size: auto, 128px 128px;
+}
+
+.doom-card-placeholder {
+  background:
+    linear-gradient(140deg, #582425dc, #1b211d9c),
+    var(--doom-rail, none) center / 128px 128px repeat,
+    #25251d;
+}
+
+.doom-action {
+  background-image: linear-gradient(180deg, #fff2, #0002);
+  border-color: #fff3 #0006 #0008 #fff3;
+  border-radius: 2px;
+  font-weight: 750;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  text-shadow: 0 1px 1px #000a;
+}
+
+.doom-action:active:not(:disabled) {
+  box-shadow: inset 0 2px 3px #0006;
+}
+
+:is(.doom-action, .doom-nav-button):focus-visible {
+  outline: 2px solid #ffe099;
+  outline-offset: -3px;
+}
+
+.doom-emblem {
+  display: grid;
+  width: 76px;
+  height: 76px;
+  place-items: center;
+  background: linear-gradient(145deg, #41473a, #1d2119);
+  color: #ff796a;
+}
+
+.doom-launch-dialog {
+  width: min(420px, calc(100vw - 32px));
+  margin: auto;
+  padding: 20px;
+  color: #e2e2d3;
+  background: linear-gradient(160deg, #383d32, #25291f);
+}
+
+.doom-launch-dialog::backdrop {
+  background: #0c0e0ac9;
 }

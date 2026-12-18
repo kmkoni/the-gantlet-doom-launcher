@@ -1,0 +1,40 @@
+{
+  "slug": "neon-overdrive",
+  "title": "Neon Overdrive",
+  "authors": [
+    {
+      "name": "AshtralFiend et al."
+    }
+  ],
+  "year": 2025,
+  "description": "A synthwave-inspired set of 15 maps for Doom II, with a custom palette and new enemy variants.",
+  "iwad": "doom2",
+  "type": "megawad",
+  "sourcePort": "mbf21",
+  "requires": [],
+  "downloads": [
+    {
+      "type": "idgames",
+      "url": "https://www.gamers.org/pub/idgames/levels/doom2/Ports/megawads/neonover.zip",
+      "filename": "neonover.zip"
+    }
+  ],
+  "thumbnail": "https://cdn.jsdelivr.net/gh/kmkoni/the-ultimate-rusted-doom-launcher@main/content/assets/thumbnails/neon-overdrive.webp",
+  "screenshots": [],
+  "youtubeVideos": [],
+  "awards": [
+    {
+      "type": "cacoward",
+      "year": 2025
+    }
+  ],
+  "tags": [],
+  "difficulty": "unknown",
+  "urls": [
+    "https://www.doomworld.com/cacowards/2025/",
+    "https://www.gamers.org/pub/idgames/levels/doom2/Ports/megawads/neonover.txt"
+  ],
+  "notes": "",
+  "_schemaVersion": 1,
+  "_source": "manual"
+}

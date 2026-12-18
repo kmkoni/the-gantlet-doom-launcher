@@ -1,0 +1,40 @@
+{
+  "slug": "eye-juice",
+  "title": "Eye Juice",
+  "authors": [
+    {
+      "name": "Carton_kobra"
+    }
+  ],
+  "year": 2026,
+  "description": "A 19-map Doom II set with custom visuals and MBF21 encounters.",
+  "iwad": "doom2",
+  "type": "megawad",
+  "sourcePort": "mbf21",
+  "requires": [],
+  "downloads": [
+    {
+      "type": "direct",
+      "url": "https://cdn.modstalgia.com/files/6a4d4639bcc58013ab325a3d/Eye%20Juice.zip",
+      "filename": "Eye Juice.zip"
+    }
+  ],
+  "thumbnail": "https://cdn.jsdelivr.net/gh/kmkoni/the-ultimate-rusted-doom-launcher@main/content/assets/thumbnails/eye-juice.webp",
+  "screenshots": [],
+  "youtubeVideos": [],
+  "awards": [
+    {
+      "type": "cacoward",
+      "year": 2026
+    }
+  ],
+  "tags": [],
+  "difficulty": "unknown",
+  "urls": [
+    "https://www.doomworld.com/cacowards/2026/",
+    "https://modstalgia.com/doom-ii-hell-on-earth/mods/eye-juice"
+  ],
+  "notes": "",
+  "_schemaVersion": 1,
+  "_source": "manual"
+}

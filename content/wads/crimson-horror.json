@@ -1,0 +1,40 @@
+{
+  "slug": "crimson-horror",
+  "title": "Crimson Horror",
+  "authors": [
+    {
+      "name": "Sebastian “EduardoAndFriends” Ratcliffe"
+    }
+  ],
+  "year": 2025,
+  "description": "Nine dark-fantasy maps with a red and purple palette and escalating combat.",
+  "iwad": "doom2",
+  "type": "episode",
+  "sourcePort": "mbf21",
+  "requires": [],
+  "downloads": [
+    {
+      "type": "idgames",
+      "url": "https://www.gamers.org/pub/idgames/levels/doom2/Ports/a-c/crimhor.zip",
+      "filename": "crimhor.zip"
+    }
+  ],
+  "thumbnail": "https://cdn.jsdelivr.net/gh/kmkoni/the-ultimate-rusted-doom-launcher@main/content/assets/thumbnails/crimson-horror.webp",
+  "screenshots": [],
+  "youtubeVideos": [],
+  "awards": [
+    {
+      "type": "cacoward",
+      "year": 2025
+    }
+  ],
+  "tags": [],
+  "difficulty": "unknown",
+  "urls": [
+    "https://www.doomworld.com/cacowards/2025/",
+    "https://www.gamers.org/pub/idgames/levels/doom2/Ports/a-c/crimhor.txt"
+  ],
+  "notes": "",
+  "_schemaVersion": 1,
+  "_source": "manual"
+}

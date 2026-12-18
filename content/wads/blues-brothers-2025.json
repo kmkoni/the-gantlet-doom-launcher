@@ -1,0 +1,48 @@
+{
+  "slug": "blues-brothers-2025",
+  "title": "Blues Brothers 2025",
+  "authors": [
+    {
+      "name": "General Roasterock"
+    },
+    {
+      "name": "Ravendesk"
+    }
+  ],
+  "year": 2025,
+  "description": "A 23-map collaboration with surreal architecture, set in and beneath a collapsing city.",
+  "iwad": "doom2",
+  "type": "megawad",
+  "sourcePort": "mbf21",
+  "requires": [],
+  "downloads": [
+    {
+      "type": "idgames",
+      "url": "https://www.gamers.org/pub/idgames/levels/doom2/Ports/megawads/bb2025.zip",
+      "filename": "bb2025.zip"
+    }
+  ],
+  "thumbnail": "https://cdn.jsdelivr.net/gh/kmkoni/the-ultimate-rusted-doom-launcher@main/content/assets/thumbnails/blues-brothers-2025.webp",
+  "screenshots": [
+    {
+      "url": "https://cdn.jsdelivr.net/gh/kmkoni/the-ultimate-rusted-doom-launcher@main/content/assets/screenshots/blues-brothers-2025/intermission.webp",
+      "caption": "Intermission artwork from Blues Brothers 2025"
+    }
+  ],
+  "youtubeVideos": [],
+  "awards": [
+    {
+      "type": "cacoward",
+      "year": 2025
+    }
+  ],
+  "tags": [],
+  "difficulty": "unknown",
+  "urls": [
+    "https://www.doomworld.com/cacowards/2025/",
+    "https://www.gamers.org/pub/idgames/levels/doom2/Ports/megawads/bb2025.txt"
+  ],
+  "notes": "",
+  "_schemaVersion": 1,
+  "_source": "manual"
+}

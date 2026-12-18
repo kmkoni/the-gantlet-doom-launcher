@@ -1,0 +1,40 @@
+{
+  "slug": "utakata",
+  "title": "UTAKATA",
+  "authors": [
+    {
+      "name": "SYU"
+    }
+  ],
+  "year": 2026,
+  "description": "A full Doom II megawad with original textures and maps inspired by locations in Japan.",
+  "iwad": "doom2",
+  "type": "megawad",
+  "sourcePort": "limit_removing",
+  "requires": [],
+  "downloads": [
+    {
+      "type": "idgames",
+      "url": "https://www.gamers.org/pub/idgames/levels/doom2/Ports/megawads/utakata.zip",
+      "filename": "utakata.zip"
+    }
+  ],
+  "thumbnail": "https://cdn.jsdelivr.net/gh/kmkoni/the-ultimate-rusted-doom-launcher@main/content/assets/thumbnails/utakata.webp",
+  "screenshots": [],
+  "youtubeVideos": [],
+  "awards": [
+    {
+      "type": "cacoward",
+      "year": 2026
+    }
+  ],
+  "tags": [],
+  "difficulty": "unknown",
+  "urls": [
+    "https://www.doomworld.com/cacowards/2026/",
+    "https://www.gamers.org/pub/idgames/levels/doom2/Ports/megawads/utakata.txt"
+  ],
+  "notes": "",
+  "_schemaVersion": 1,
+  "_source": "manual"
+}

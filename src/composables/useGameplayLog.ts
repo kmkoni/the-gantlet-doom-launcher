@@ -1,10 +1,12 @@
 import { readDir, readTextFile, writeTextFile, mkdir, exists } from "@tauri-apps/plugin-fs";
+import { ref } from "vue";
 import { isExistsError } from "../lib/errors";
 import { useLibrary } from "./useLibrary";
 import {
   PATTERNS,
   GameplayLogSchema,
   type GameplayLog,
+  type SessionLaunch,
   type GameEvent,
   type LevelEnterEvent,
   type DeathEvent,
@@ -17,6 +19,7 @@ import type { SkillLevel } from "../lib/statsSchema";
 // Re-export for convenience
 export type { GameplayLog, GameEvent } from "../lib/gameplayLogSchema";
 export { getDeathCount, getLevelsVisited } from "../lib/gameplayLogSchema";
+const logsRevision = ref(0);
 
 // Sanitize ISO timestamp for use as filename (replace colons)
 function sanitizeTimestamp(isoString: string): string {
@@ -99,7 +102,8 @@ export function useGameplayLog() {
     skill: SkillLevel,
     rawLines: Array<[number, string]>,
     startedAt: Date,
-    endedAt: Date
+    endedAt: Date,
+    launch?: SessionLaunch,
   ): Promise<string> {
     const sessionsDirPath = sessionsDir(slug);
 
@@ -129,6 +133,7 @@ export function useGameplayLog() {
       durationMs: endedAt.getTime() - startedAt.getTime(),
       events,
       rawLog,
+      launch,
     };
 
     // Write to file
@@ -136,6 +141,7 @@ export function useGameplayLog() {
     const filepath = `${sessionsDirPath}/${filename}`;
 
     await writeTextFile(filepath, JSON.stringify(log, null, 2));
+    logsRevision.value++;
     console.log(`[GameplayLog] Saved session to ${filename} (${events.length} events)`);
 
     return filepath;
@@ -190,5 +196,6 @@ export function useGameplayLog() {
     parseRawLog,
     saveGameplayLog,
     loadAllGameplayLogs,
+    logsRevision,
   };
 }

@@ -1,0 +1,40 @@
+{
+  "slug": "axolotl-regenerated",
+  "title": "Axolotl: Regenerated",
+  "authors": [
+    {
+      "name": "Xyzzy"
+    }
+  ],
+  "year": 2025,
+  "description": "A revised edition of Axolotl with updated levels, cooperative play, and new bonus maps.",
+  "iwad": "doom2",
+  "type": "megawad",
+  "sourcePort": "mbf21",
+  "requires": [],
+  "downloads": [
+    {
+      "type": "idgames",
+      "url": "https://www.gamers.org/pub/idgames/levels/doom2/Ports/megawads/axodius.zip",
+      "filename": "axodius.zip"
+    }
+  ],
+  "thumbnail": "https://cdn.jsdelivr.net/gh/kmkoni/the-ultimate-rusted-doom-launcher@main/content/assets/thumbnails/axolotl-regenerated.webp",
+  "screenshots": [],
+  "youtubeVideos": [],
+  "awards": [
+    {
+      "type": "cacoward",
+      "year": 2025
+    }
+  ],
+  "tags": [],
+  "difficulty": "unknown",
+  "urls": [
+    "https://www.doomworld.com/cacowards/2025/",
+    "https://www.gamers.org/pub/idgames/levels/doom2/Ports/megawads/axodius.txt"
+  ],
+  "notes": "Originally released in December 2024.",
+  "_schemaVersion": 1,
+  "_source": "manual"
+}

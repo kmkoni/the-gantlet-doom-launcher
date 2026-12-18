@@ -30,7 +30,7 @@ export const WadEntrySchema = z.object({
   //   it from Play / Explore and auto-loads it via downloadWithDeps.
   //   For user-toggleable enhancement layers (Voxel Doom, SC-55 music pack,
   //   sprite smoothers, neural upscales, …) use "gameplay-mod" instead —
-  //   they live in the Mods tab and stack into every launch regardless of
+  //   they are enabled from the catalog and stack into launches regardless of
   //   whether the layer is aesthetic, audio, or gameplay.
   type: z.enum(["iwad", "single-level", "episode", "megawad", "gameplay-mod", "total-conversion", "resource-pack", "deathmatch"]),
   sourcePort: z.enum(["vanilla", "limit_removing", "boom", "mbf21", "gzdoom"]),

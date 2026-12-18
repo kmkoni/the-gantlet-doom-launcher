@@ -77,7 +77,7 @@
     },
     {
       "identifier": "doom-engines",
-      "description": "Permissions for GZDoom/UZDoom executables",
+      "description": "Permissions for Doom engine executables",
       "windows": ["main"],
       "permissions": [
         "core:default",
@@ -103,7 +103,20 @@
             "C:\\Program Files (x86)\\GZDoom\\gzdoom.exe",
             "C:\\Program Files (x86)\\UZDoom\\uzdoom.exe",
             "$HOME/scoop/apps/gzdoom/current/gzdoom.exe",
-            "$HOME/scoop/apps/uzdoom/current/uzdoom.exe"
+            "$HOME/scoop/apps/uzdoom/current/uzdoom.exe",
+            "/Applications/DSDA-Doom.app/Contents/MacOS/dsda-doom",
+            "$HOME/Applications/DSDA-Doom.app/Contents/MacOS/dsda-doom",
+            "/Applications/dsda-launcher.app/Contents/Resources/dsda-doom",
+            "$HOME/Applications/dsda-launcher.app/Contents/Resources/dsda-doom",
+            "/opt/homebrew/opt/dsda-doom/bin/dsda-doom",
+            "/usr/local/opt/dsda-doom/bin/dsda-doom",
+            "/opt/homebrew/bin/dsda-doom",
+            "/usr/local/bin/dsda-doom",
+            "/usr/bin/dsda-doom",
+            "$HOME/.local/bin/dsda-doom",
+            "C:\\Program Files\\DSDA-Doom\\dsda-doom.exe",
+            "C:\\Program Files (x86)\\DSDA-Doom\\dsda-doom.exe",
+            "$HOME/scoop/apps/dsda-doom/current/dsda-doom.exe"
           ]
         },
         "shell:default",

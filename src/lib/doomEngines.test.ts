@@ -1,0 +1,53 @@
+import { describe, expect, it } from "vitest";
+import { engineForPath, engineLaunchArgs, launchEngineChoices, readEnginePaths } from "./doomEngines";
+
+describe("Doom engines", () => {
+  it("recognizes the executable or bundle name across platforms", () => {
+    expect(engineForPath("/opt/homebrew/bin/dsda-doom")).toBe("dsda-doom");
+    expect(engineForPath("/Applications/DSDA-Doom.app")).toBe("dsda-doom");
+    expect(engineForPath(String.raw`C:\Games\UZDoom\uzdoom.exe`)).toBe("uzdoom");
+    expect(engineForPath("/dsda-doom/other")).toBeUndefined();
+  });
+
+  it("migrates the legacy engine path and retains separately configured engines", () => {
+    const uzdoom = "/Applications/UZDoom.app/Contents/MacOS/uzdoom";
+    const dsda = "/Applications/dsda-launcher.app/Contents/Resources/dsda-doom";
+    expect(readEnginePaths(undefined, dsda)).toEqual({ "dsda-doom": dsda });
+    expect(readEnginePaths({ uzdoom, "dsda-doom": dsda, gzdoom: dsda }, null))
+      .toEqual({ uzdoom, "dsda-doom": dsda });
+    expect(readEnginePaths({}, uzdoom)).toEqual({});
+  });
+
+  it("offers both compatible engines with a recommended order and excludes DSDA for ZDoom mods", () => {
+    const paths = { uzdoom: "/usr/bin/uzdoom", "dsda-doom": "/usr/bin/dsda-doom" };
+    const uzdoom = { engine: "uzdoom", path: paths.uzdoom };
+    const dsda = { engine: "dsda-doom", path: paths["dsda-doom"] };
+    expect(launchEngineChoices(paths, false, true)).toEqual([dsda, uzdoom]);
+    expect(launchEngineChoices(paths, false, false)).toEqual([uzdoom, dsda]);
+    expect(launchEngineChoices(paths, true, true)).toEqual([uzdoom]);
+    expect(launchEngineChoices({ "dsda-doom": dsda.path }, true, true)).toEqual([]);
+  });
+
+  it("loads DSDA-Doom files in order through one -file group and isolates saves", () => {
+    const args = engineLaunchArgs("dsda-doom", "DOOM2.WAD",
+      ["resource.wad", "my maps.wad", "mod.wad"], "/game saves",
+      ["-file", "optional.wad", "-skill", "4"], "boom");
+    expect(args).toEqual([
+      "-iwad", "DOOM2.WAD", "-file", "resource.wad", "my maps.wad", "mod.wad", "optional.wad",
+      "-save", "/game saves", "-complevel", "9", "-skill", "4",
+    ]);
+  });
+
+  it("translates map launches and honors an explicit DSDA-Doom compatibility level", () => {
+    expect(engineLaunchArgs("dsda-doom", "DOOM.WAD", [], null,
+      ["-cl", "3", "+map", "E2M5", "+sv_compat_pistolstart", "1"], "mbf21"))
+      .toEqual(["-iwad", "DOOM.WAD", "-cl", "3", "-warp", "2", "5", "-pistolstart"]);
+    expect(engineLaunchArgs("dsda-doom", "DOOM2.WAD", [], null, ["-warp", "MAP12"], "mbf21"))
+      .toEqual(["-iwad", "DOOM2.WAD", "-complevel", "21", "-warp", "12"]);
+  });
+
+  it("keeps GZDoom-family argument order and spelling", () => {
+    expect(engineLaunchArgs("gzdoom", "DOOM2.WAD", ["a.wad", "b.pk3"], "/saves", ["+map", "MAP12"], "boom"))
+      .toEqual(["-iwad", "DOOM2.WAD", "-file", "a.wad", "-file", "b.pk3", "-savedir", "/saves", "+map", "MAP12"]);
+  });
+});

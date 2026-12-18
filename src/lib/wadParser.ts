@@ -16,7 +16,7 @@ interface WadLump {
   size: number;
 }
 
-async function readRange(path: string, offset: number, len: number): Promise<Uint8Array> {
+export async function readWadRange(path: string, offset: number, len: number): Promise<Uint8Array> {
   return new Uint8Array(await invoke<ArrayBuffer>("read_file_range", { path, offset, len }));
 }
 
@@ -42,6 +42,21 @@ function parseDirectory(dir: Uint8Array, numLumps: number): WadLump[] {
     entries.push({ name, offset, size });
   }
   return entries;
+}
+
+export async function readWadDirectory(path: string) {
+  const header = await readWadRange(path, 0, 12);
+  const magic = String.fromCharCode(...header.slice(0, 4));
+  if (magic !== "IWAD" && magic !== "PWAD") {
+    throw new Error(`Invalid WAD magic: ${magic}`);
+  }
+  const view = new DataView(header.buffer, header.byteOffset, header.byteLength);
+  const numLumps = view.getInt32(4, true);
+  const dirOffset = view.getUint32(8, true);
+  if (numLumps < 0) throw new Error(`Invalid WAD: negative lump count (${numLumps})`);
+
+  const directory = await readWadRange(path, dirOffset, numLumps * 16);
+  return { magic, entries: parseDirectory(directory, numLumps) };
 }
 
 /**
@@ -153,16 +168,7 @@ export function parseLevelNamesFromContent(lumpName: string, content: string): M
  * via byte ranges — so a 100+ MB megawad never transits the webview whole.
  */
 export async function extractLevelNames(wadPath: string): Promise<Map<string, string>> {
-  const header = await readRange(wadPath, 0, 12);
-  const magic = String.fromCharCode(...header.slice(0, 4));
-  if (magic !== "IWAD" && magic !== "PWAD") {
-    throw new Error(`Invalid WAD magic: ${magic}`);
-  }
-  const headerView = new DataView(header.buffer, header.byteOffset, header.byteLength);
-  const numLumps = headerView.getUint32(4, true);
-  const dirOffset = headerView.getUint32(8, true);
-
-  const entries = parseDirectory(await readRange(wadPath, dirOffset, numLumps * 16), numLumps);
+  const { entries } = await readWadDirectory(wadPath);
   const levels = new Map<string, string>();
   const mapinfoLumps = ["MAPINFO", "ZMAPINFO", "EMAPINFO", "UMAPINFO"];
 
@@ -170,7 +176,7 @@ export async function extractLevelNames(wadPath: string): Promise<Map<string, st
     if (mapinfoLumps.includes(entry.name.toUpperCase()) && entry.size > 0) {
       try {
         const content = new TextDecoder("utf-8").decode(
-          await readRange(wadPath, entry.offset, entry.size)
+          await readWadRange(wadPath, entry.offset, entry.size)
         );
         const parsed = parseLevelNamesFromContent(entry.name, content);
         for (const [mapId, levelName] of parsed) {

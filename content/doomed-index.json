@@ -1,0 +1,1165 @@
+{
+  "abandon": [
+    {
+      "map": "MAP01",
+      "tier": "Fairweather",
+      "page": "ab01"
+    },
+    {
+      "map": "MAP02",
+      "tier": "Veteran",
+      "page": "ab02"
+    },
+    {
+      "map": "MAP03",
+      "tier": "Marine",
+      "page": "ab03"
+    },
+    {
+      "map": "MAP04",
+      "tier": "Marine",
+      "page": "ab04"
+    },
+    {
+      "map": "MAP05",
+      "tier": "Veteran",
+      "page": "ab05"
+    },
+    {
+      "map": "MAP06",
+      "tier": "Elite",
+      "page": "ab06"
+    },
+    {
+      "map": "MAP07",
+      "tier": "Veteran",
+      "page": "ab07"
+    },
+    {
+      "map": "MAP08",
+      "tier": "Jaded",
+      "page": "ab08"
+    },
+    {
+      "map": "MAP09",
+      "tier": "Jaded",
+      "page": "ab09"
+    },
+    {
+      "map": "MAP10",
+      "tier": "Jaded",
+      "page": "ab10"
+    },
+    {
+      "map": "MAP11",
+      "tier": "Veteran",
+      "page": "ab11"
+    },
+    {
+      "map": "MAP12",
+      "tier": "Veteran",
+      "page": "ab12"
+    },
+    {
+      "map": "MAP13",
+      "tier": "Jaded",
+      "page": "ab13"
+    },
+    {
+      "map": "MAP14",
+      "tier": "Marine",
+      "page": "ab14"
+    },
+    {
+      "map": "MAP15",
+      "tier": "Jaded",
+      "page": "ab15"
+    },
+    {
+      "map": "MAP16",
+      "tier": "Jaded",
+      "page": "ab16"
+    },
+    {
+      "map": "MAP17",
+      "tier": "Jaded",
+      "page": "ab17"
+    }
+  ],
+  "ancient-aliens": [
+    {
+      "map": "MAP28",
+      "tier": "Beginner",
+      "page": "aa28"
+    }
+  ],
+  "antaresian-reliquary": [
+    {
+      "map": "MAP05",
+      "tier": "Fairweather",
+      "page": "anta05"
+    },
+    {
+      "map": "MAP06",
+      "tier": "Marine",
+      "page": "anta06"
+    }
+  ],
+  "axolotl-regenerated": [
+    {
+      "map": "MAP05",
+      "tier": "Fairweather",
+      "page": "axo05"
+    },
+    {
+      "map": "MAP09",
+      "tier": "Fairweather",
+      "page": "axo09"
+    },
+    {
+      "map": "MAP74",
+      "tier": "Jaded",
+      "page": "axo74"
+    }
+  ],
+  "back-to-saturn-x": [
+    {
+      "map": "MAP24",
+      "tier": "Beginner",
+      "page": "btsx124"
+    }
+  ],
+  "blues-brothers-2025": [
+    {
+      "map": "MAP05",
+      "tier": "Veteran",
+      "page": "bb2505"
+    },
+    {
+      "map": "MAP08",
+      "tier": "Recruit",
+      "page": "bb2508"
+    },
+    {
+      "map": "MAP10",
+      "tier": "Marine",
+      "page": "bb2510"
+    },
+    {
+      "map": "MAP18",
+      "tier": "Fairweather",
+      "page": "bb2518"
+    },
+    {
+      "map": "MAP21",
+      "tier": "Veteran",
+      "page": "bb2521"
+    },
+    {
+      "map": "MAP22",
+      "tier": "Veteran",
+      "page": "bb2522"
+    },
+    {
+      "map": "MAP23",
+      "tier": "Elite",
+      "page": "bb2523"
+    }
+  ],
+  "combat-shock-2": [
+    {
+      "map": "MAP03",
+      "tier": "Fairweather",
+      "page": "cs203"
+    },
+    {
+      "map": "MAP04",
+      "tier": "Recruit",
+      "page": "cs204"
+    },
+    {
+      "map": "MAP05",
+      "tier": "Marine",
+      "page": "cs205"
+    },
+    {
+      "map": "MAP06",
+      "tier": "Marine",
+      "page": "cs206"
+    }
+  ],
+  "counterattack": [
+    {
+      "map": "MAP04",
+      "tier": "Recruit",
+      "page": "catk04"
+    }
+  ],
+  "deus-vult-ii": [
+    {
+      "map": "MAP20",
+      "tier": "Beginner",
+      "page": "dv220"
+    },
+    {
+      "map": "MAP22",
+      "tier": "Recruit",
+      "page": "dv222"
+    },
+    {
+      "map": "MAP23",
+      "tier": "Recruit",
+      "page": "dv223"
+    }
+  ],
+  "doom-2-in-city-only": [
+    {
+      "map": "MAP20",
+      "tier": "Jaded",
+      "page": "d2ico20"
+    },
+    {
+      "map": "MAP23",
+      "tier": "Veteran",
+      "page": "d2ico23"
+    },
+    {
+      "map": "MAP36",
+      "tier": "Marine",
+      "page": "d2ico36"
+    }
+  ],
+  "eviternity": [
+    {
+      "map": "MAP15",
+      "tier": "Beginner",
+      "page": "evit15"
+    }
+  ],
+  "eviternity-ii": [
+    {
+      "map": "MAP14",
+      "tier": "Fairweather",
+      "page": "evit214"
+    },
+    {
+      "map": "MAP15",
+      "tier": "Fairweather",
+      "page": "evit215"
+    },
+    {
+      "map": "MAP24",
+      "tier": "Recruit",
+      "page": "evit224"
+    },
+    {
+      "map": "MAP33",
+      "tier": "Recruit",
+      "page": "evit233"
+    },
+    {
+      "map": "MAP36",
+      "tier": "Marine",
+      "page": "evit236"
+    }
+  ],
+  "fractured-worlds": [
+    {
+      "map": "MAP01",
+      "tier": "Recruit",
+      "page": "fw01"
+    },
+    {
+      "map": "MAP02",
+      "tier": "Veteran",
+      "page": "fw02"
+    },
+    {
+      "map": "MAP03",
+      "tier": "Veteran",
+      "page": "fw03"
+    },
+    {
+      "map": "MAP04",
+      "tier": "Veteran",
+      "page": "fw04"
+    },
+    {
+      "map": "MAP05",
+      "tier": "Jaded",
+      "page": "fw05"
+    },
+    {
+      "map": "MAP06",
+      "tier": "Veteran",
+      "page": "fw06"
+    },
+    {
+      "map": "MAP31",
+      "tier": "Marine",
+      "page": "fw31"
+    },
+    {
+      "map": "MAP32",
+      "tier": "Jaded",
+      "page": "fw32"
+    }
+  ],
+  "going-down": [
+    {
+      "map": "MAP28",
+      "tier": "Beginner",
+      "page": "gd28"
+    }
+  ],
+  "hardfest-2": [
+    {
+      "map": "MAP03",
+      "tier": "Fairweather",
+      "page": "hf203"
+    },
+    {
+      "map": "MAP05",
+      "tier": "Fairweather",
+      "page": "hf205"
+    },
+    {
+      "map": "MAP08",
+      "tier": "Marine",
+      "page": "hf208"
+    },
+    {
+      "map": "MAP09",
+      "tier": "Recruit",
+      "page": "hf209"
+    },
+    {
+      "map": "MAP10",
+      "tier": "Fairweather",
+      "page": "hf210"
+    },
+    {
+      "map": "MAP11",
+      "tier": "Fairweather",
+      "page": "hf211"
+    },
+    {
+      "map": "MAP12",
+      "tier": "Marine",
+      "page": "hf212"
+    },
+    {
+      "map": "MAP13",
+      "tier": "Marine",
+      "page": "hf213"
+    },
+    {
+      "map": "MAP14",
+      "tier": "Marine",
+      "page": "hf214"
+    },
+    {
+      "map": "MAP16",
+      "tier": "Marine",
+      "page": "hf216"
+    },
+    {
+      "map": "MAP17",
+      "tier": "Recruit",
+      "page": "hf217"
+    },
+    {
+      "map": "MAP20",
+      "tier": "Recruit",
+      "page": "hf220"
+    },
+    {
+      "map": "MAP21",
+      "tier": "Fairweather",
+      "page": "hf221"
+    },
+    {
+      "map": "MAP22",
+      "tier": "Marine",
+      "page": "hf222"
+    },
+    {
+      "map": "MAP23",
+      "tier": "Marine",
+      "page": "hf223"
+    },
+    {
+      "map": "MAP25",
+      "tier": "Recruit",
+      "page": "hf225"
+    },
+    {
+      "map": "MAP27",
+      "tier": "Veteran",
+      "page": "hf227"
+    },
+    {
+      "map": "MAP28",
+      "tier": "Veteran",
+      "page": "hf228"
+    },
+    {
+      "map": "MAP29",
+      "tier": "Jaded",
+      "page": "hf229"
+    },
+    {
+      "map": "MAP32",
+      "tier": "Marine",
+      "page": "hf232"
+    },
+    {
+      "map": "MAP33",
+      "tier": "Veteran",
+      "page": "hf233"
+    },
+    {
+      "map": "MAP34",
+      "tier": "Marine",
+      "page": "hf234"
+    },
+    {
+      "map": "MAP35",
+      "tier": "Jaded",
+      "page": "hf235"
+    },
+    {
+      "map": "MAP37",
+      "tier": "Jaded",
+      "page": "hf237"
+    },
+    {
+      "map": "MAP38",
+      "tier": "Legendary",
+      "page": "hf238"
+    },
+    {
+      "map": "MAP39",
+      "tier": "Elite",
+      "page": "hf239"
+    },
+    {
+      "map": "MAP40",
+      "tier": "DOOMED",
+      "page": "hf240"
+    }
+  ],
+  "hardfest-3": [
+    {
+      "map": "MAP31",
+      "tier": "Jaded",
+      "page": "hf331"
+    },
+    {
+      "map": "MAP32",
+      "tier": "Veteran",
+      "page": "hf332"
+    },
+    {
+      "map": "MAP35",
+      "tier": "Elite",
+      "page": "hf335"
+    },
+    {
+      "map": "MAP98",
+      "tier": "Elite",
+      "page": "hf398"
+    }
+  ],
+  "haste": [
+    {
+      "map": "MAP02",
+      "tier": "Beginner",
+      "page": "ha02"
+    },
+    {
+      "map": "MAP06",
+      "tier": "Beginner",
+      "page": "ha06"
+    },
+    {
+      "map": "MAP09",
+      "tier": "Beginner",
+      "page": "ha09"
+    },
+    {
+      "map": "MAP10",
+      "tier": "Recruit",
+      "page": "ha10"
+    },
+    {
+      "map": "MAP14",
+      "tier": "Veteran",
+      "page": "ha14"
+    },
+    {
+      "map": "MAP15",
+      "tier": "Fairweather",
+      "page": "ha15"
+    },
+    {
+      "map": "MAP16",
+      "tier": "Recruit",
+      "page": "ha16"
+    }
+  ],
+  "hell-revealed-ii": [
+    {
+      "map": "MAP32",
+      "tier": "Fairweather",
+      "page": "hr232"
+    }
+  ],
+  "house-of-dead-skin": [
+    {
+      "map": "MAP01",
+      "tier": "Marine",
+      "page": "hod01"
+    }
+  ],
+  "in-the-doghouse": [
+    {
+      "map": "MAP16",
+      "tier": "Marine",
+      "page": "dogh16"
+    },
+    {
+      "map": "MAP18",
+      "tier": "Jaded",
+      "page": "dogh18"
+    },
+    {
+      "map": "MAP19",
+      "tier": "Veteran",
+      "page": "dogh19"
+    },
+    {
+      "map": "MAP20",
+      "tier": "Elite",
+      "page": "dogh20"
+    },
+    {
+      "map": "MAP21",
+      "tier": "Veteran",
+      "page": "dogh21"
+    },
+    {
+      "map": "MAP23",
+      "tier": "Veteran",
+      "page": "dogh23"
+    },
+    {
+      "map": "MAP24",
+      "tier": "Elite",
+      "page": "dogh24"
+    },
+    {
+      "map": "MAP31",
+      "tier": "Fairweather",
+      "page": "dogh31"
+    }
+  ],
+  "iwad-plutonia": [
+    {
+      "map": "MAP32",
+      "tier": "Beginner",
+      "page": "pl32"
+    }
+  ],
+  "miasma": [
+    {
+      "map": "MAP01",
+      "tier": "Veteran",
+      "page": "mia01"
+    }
+  ],
+  "necromantic-thirst": [
+    {
+      "map": "MAP15",
+      "tier": "Marine",
+      "page": "nt15"
+    },
+    {
+      "map": "MAP18",
+      "tier": "Marine",
+      "page": "nt18"
+    },
+    {
+      "map": "MAP20",
+      "tier": "Recruit",
+      "page": "nt20"
+    },
+    {
+      "map": "MAP22",
+      "tier": "Veteran",
+      "page": "nt22"
+    },
+    {
+      "map": "MAP23",
+      "tier": "Veteran",
+      "page": "nt23"
+    },
+    {
+      "map": "MAP25",
+      "tier": "Veteran",
+      "page": "nt25"
+    },
+    {
+      "map": "MAP26",
+      "tier": "Veteran",
+      "page": "nt26"
+    },
+    {
+      "map": "MAP27",
+      "tier": "Veteran",
+      "page": "nt27"
+    },
+    {
+      "map": "MAP28",
+      "tier": "Veteran",
+      "page": "nt28"
+    },
+    {
+      "map": "MAP29",
+      "tier": "Jaded",
+      "page": "nt29"
+    }
+  ],
+  "neon-overdrive": [
+    {
+      "map": "MAP12",
+      "tier": "Marine",
+      "page": "neonover12"
+    }
+  ],
+  "nova-iv": [
+    {
+      "map": "MAP27",
+      "tier": "Veteran",
+      "page": "nov427"
+    }
+  ],
+  "one-of-everything": [
+    {
+      "map": "MAP06",
+      "tier": "Fairweather",
+      "page": "ooe06"
+    },
+    {
+      "map": "MAP15",
+      "tier": "Recruit",
+      "page": "ooe15"
+    },
+    {
+      "map": "MAP18",
+      "tier": "Fairweather",
+      "page": "ooe18"
+    },
+    {
+      "map": "MAP20",
+      "tier": "Marine",
+      "page": "ooe20"
+    },
+    {
+      "map": "MAP22",
+      "tier": "Veteran",
+      "page": "ooe22"
+    },
+    {
+      "map": "MAP24",
+      "tier": "Marine",
+      "page": "ooe24"
+    },
+    {
+      "map": "MAP26",
+      "tier": "Jaded",
+      "page": "ooe26"
+    },
+    {
+      "map": "MAP27",
+      "tier": "Marine",
+      "page": "ooe27"
+    }
+  ],
+  "remanence": [
+    {
+      "map": "MAP01",
+      "tier": "Jaded",
+      "page": "rem01"
+    },
+    {
+      "map": "MAP02",
+      "tier": "Elite",
+      "page": "rem02"
+    }
+  ],
+  "saturnine-chapel": [
+    {
+      "map": "MAP01",
+      "tier": "Veteran",
+      "page": "satchap01"
+    }
+  ],
+  "scythe-2": [
+    {
+      "map": "MAP20",
+      "tier": "Beginner",
+      "page": "s220"
+    },
+    {
+      "map": "MAP23",
+      "tier": "Fairweather",
+      "page": "s223"
+    },
+    {
+      "map": "MAP25",
+      "tier": "Recruit",
+      "page": "s225"
+    },
+    {
+      "map": "MAP26",
+      "tier": "Fairweather",
+      "page": "s226"
+    },
+    {
+      "map": "MAP27",
+      "tier": "Recruit",
+      "page": "s227"
+    },
+    {
+      "map": "MAP30",
+      "tier": "Fairweather",
+      "page": "s230"
+    }
+  ],
+  "sepia": [
+    {
+      "map": "MAP25",
+      "tier": "Fairweather",
+      "page": "sep25"
+    },
+    {
+      "map": "MAP33",
+      "tier": "Elite",
+      "page": "sep33"
+    },
+    {
+      "map": "MAP34",
+      "tier": "Marine",
+      "page": "sep34"
+    }
+  ],
+  "sewerlust": [
+    {
+      "map": "MAP11",
+      "tier": "Marine",
+      "page": "sewer11"
+    },
+    {
+      "map": "MAP19",
+      "tier": "Marine",
+      "page": "swlust19"
+    },
+    {
+      "map": "MAP23",
+      "tier": "Jaded",
+      "page": "sewer23"
+    }
+  ],
+  "simulacrum": [
+    {
+      "map": "MAP06",
+      "tier": "Fairweather",
+      "page": "sim06"
+    },
+    {
+      "map": "MAP10",
+      "tier": "Recruit",
+      "page": "sim10"
+    },
+    {
+      "map": "MAP18",
+      "tier": "Marine",
+      "page": "sim18"
+    },
+    {
+      "map": "MAP19",
+      "tier": "Veteran",
+      "page": "sim19"
+    },
+    {
+      "map": "MAP20",
+      "tier": "Jaded",
+      "page": "sim20"
+    },
+    {
+      "map": "MAP23",
+      "tier": "Marine",
+      "page": "sim23"
+    },
+    {
+      "map": "MAP27",
+      "tier": "Marine",
+      "page": "sim27"
+    },
+    {
+      "map": "MAP29",
+      "tier": "Veteran",
+      "page": "sim29"
+    },
+    {
+      "map": "MAP30",
+      "tier": "Jaded",
+      "page": "sim30"
+    },
+    {
+      "map": "MAP32",
+      "tier": "Fairweather",
+      "page": "sim32"
+    }
+  ],
+  "sleepwalking": [
+    {
+      "map": "MAP01",
+      "tier": "Fairweather",
+      "page": "slp01"
+    },
+    {
+      "map": "MAP02",
+      "tier": "Veteran",
+      "page": "slp02"
+    },
+    {
+      "map": "MAP03",
+      "tier": "Jaded",
+      "page": "slp03"
+    }
+  ],
+  "speed-of-doom": [
+    {
+      "map": "MAP23",
+      "tier": "Fairweather",
+      "page": "sod23"
+    },
+    {
+      "map": "MAP26",
+      "tier": "Beginner",
+      "page": "sod26"
+    },
+    {
+      "map": "MAP32",
+      "tier": "Fairweather",
+      "page": "sod32"
+    }
+  ],
+  "stardate-20x6": [
+    {
+      "map": "MAP01",
+      "tier": "Beginner",
+      "page": "x601"
+    },
+    {
+      "map": "MAP02",
+      "tier": "Recruit",
+      "page": "x602"
+    },
+    {
+      "map": "MAP03",
+      "tier": "Recruit",
+      "page": "x603"
+    },
+    {
+      "map": "MAP04",
+      "tier": "Recruit",
+      "page": "x604"
+    },
+    {
+      "map": "MAP05",
+      "tier": "Marine",
+      "page": "x605"
+    },
+    {
+      "map": "MAP06",
+      "tier": "Veteran",
+      "page": "x606"
+    },
+    {
+      "map": "MAP07",
+      "tier": "Veteran",
+      "page": "x607"
+    },
+    {
+      "map": "MAP31",
+      "tier": "Recruit",
+      "page": "x631"
+    }
+  ],
+  "stardate-20x7": [
+    {
+      "map": "MAP01",
+      "tier": "Recruit",
+      "page": "x701"
+    },
+    {
+      "map": "MAP02",
+      "tier": "Marine",
+      "page": "x702"
+    },
+    {
+      "map": "MAP03",
+      "tier": "Recruit",
+      "page": "x703"
+    },
+    {
+      "map": "MAP04",
+      "tier": "Veteran",
+      "page": "x704"
+    },
+    {
+      "map": "MAP05",
+      "tier": "Veteran",
+      "page": "x705"
+    },
+    {
+      "map": "MAP06",
+      "tier": "Marine",
+      "page": "x706"
+    },
+    {
+      "map": "MAP07",
+      "tier": "Veteran",
+      "page": "x707"
+    },
+    {
+      "map": "MAP08",
+      "tier": "Marine",
+      "page": "x708"
+    },
+    {
+      "map": "MAP09",
+      "tier": "Veteran",
+      "page": "x709"
+    }
+  ],
+  "sunder": [
+    {
+      "map": "MAP01",
+      "tier": "Beginner",
+      "page": "su01"
+    },
+    {
+      "map": "MAP03",
+      "tier": "Fairweather",
+      "page": "su03"
+    },
+    {
+      "map": "MAP04",
+      "tier": "Recruit",
+      "page": "su04"
+    },
+    {
+      "map": "MAP05",
+      "tier": "Marine",
+      "page": "su05"
+    },
+    {
+      "map": "MAP06",
+      "tier": "Marine",
+      "page": "su06"
+    },
+    {
+      "map": "MAP07",
+      "tier": "Recruit",
+      "page": "su07"
+    },
+    {
+      "map": "MAP08",
+      "tier": "Marine",
+      "page": "su08"
+    },
+    {
+      "map": "MAP09",
+      "tier": "Marine",
+      "page": "su09"
+    },
+    {
+      "map": "MAP10",
+      "tier": "Marine",
+      "page": "su10"
+    },
+    {
+      "map": "MAP11",
+      "tier": "Marine",
+      "page": "su11"
+    },
+    {
+      "map": "MAP12",
+      "tier": "Marine",
+      "page": "su12"
+    },
+    {
+      "map": "MAP14",
+      "tier": "Recruit",
+      "page": "su14"
+    }
+  ],
+  "sunless-empire": [
+    {
+      "map": "MAP09",
+      "tier": "Marine",
+      "page": "sunl09"
+    },
+    {
+      "map": "MAP10",
+      "tier": "Veteran",
+      "page": "sunl10"
+    }
+  ],
+  "sunlust": [
+    {
+      "map": "MAP08",
+      "tier": "Beginner",
+      "page": "sl08"
+    },
+    {
+      "map": "MAP10",
+      "tier": "Beginner",
+      "page": "sl10"
+    },
+    {
+      "map": "MAP15",
+      "tier": "Fairweather",
+      "page": "sl15"
+    },
+    {
+      "map": "MAP19",
+      "tier": "Fairweather",
+      "page": "sl19"
+    },
+    {
+      "map": "MAP20",
+      "tier": "Marine",
+      "page": "sl20"
+    },
+    {
+      "map": "MAP24",
+      "tier": "Marine",
+      "page": "sl24"
+    },
+    {
+      "map": "MAP25",
+      "tier": "Recruit",
+      "page": "sl25"
+    },
+    {
+      "map": "MAP26",
+      "tier": "Fairweather",
+      "page": "sl26"
+    },
+    {
+      "map": "MAP27",
+      "tier": "Marine",
+      "page": "sl27"
+    },
+    {
+      "map": "MAP28",
+      "tier": "Veteran",
+      "page": "sl28"
+    },
+    {
+      "map": "MAP29",
+      "tier": "Marine",
+      "page": "sl29"
+    },
+    {
+      "map": "MAP30",
+      "tier": "Veteran",
+      "page": "sl30"
+    },
+    {
+      "map": "MAP32",
+      "tier": "Fairweather",
+      "page": "sl32"
+    }
+  ],
+  "swift-death": [
+    {
+      "map": "MAP29",
+      "tier": "Marine",
+      "page": "sw29"
+    }
+  ],
+  "swim-with-the-whales": [
+    {
+      "map": "MAP02",
+      "tier": "Marine",
+      "page": "swtw02"
+    },
+    {
+      "map": "MAP03",
+      "tier": "Jaded",
+      "page": "swtw03"
+    },
+    {
+      "map": "MAP31",
+      "tier": "Fairweather",
+      "page": "swtw31"
+    }
+  ],
+  "the-10x10-project": [
+    {
+      "map": "MAP05",
+      "tier": "Beginner",
+      "page": "10x05"
+    },
+    {
+      "map": "MAP06",
+      "tier": "Beginner",
+      "page": "10x06"
+    },
+    {
+      "map": "MAP07",
+      "tier": "Marine",
+      "page": "10x07"
+    },
+    {
+      "map": "MAP08",
+      "tier": "Fairweather",
+      "page": "10x08"
+    },
+    {
+      "map": "MAP09",
+      "tier": "Recruit",
+      "page": "10x09"
+    },
+    {
+      "map": "MAP10",
+      "tier": "Marine",
+      "page": "10x10"
+    }
+  ],
+  "unhallowed": [
+    {
+      "map": "MAP01",
+      "tier": "Marine",
+      "page": "unhal01"
+    }
+  ],
+  "valiant": [
+    {
+      "map": "MAP27",
+      "tier": "Beginner",
+      "page": "va27"
+    },
+    {
+      "map": "MAP31",
+      "tier": "Beginner",
+      "page": "va31"
+    }
+  ]
+}

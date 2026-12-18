@@ -31,14 +31,12 @@
 //
 // Everything below is the minimum that earns its keep on the audit corpus.
 import { invoke } from "@tauri-apps/api/core";
+import { decodeDoomPicture, encodeDoomPng } from "./doomPicture";
+import { readWadDirectory, readWadRange } from "./wadParser";
 import type { Iwad, WadEntry } from "./schema";
 
 function decodeText(data: Uint8Array): string {
   return new TextDecoder("utf-8", { fatal: false }).decode(data);
-}
-
-async function readRange(path: string, offset: number, len: number): Promise<Uint8Array> {
-  return new Uint8Array(await invoke<ArrayBuffer>("read_file_range", { path, offset, len }));
 }
 
 export interface FileInspection {
@@ -89,72 +87,6 @@ function startsWithPng(data: Uint8Array): boolean {
   return true;
 }
 
-// Decode a Doom posted-column picture into an RGB Uint8Array.
-// Returns null if the bytes don't look like a valid picture.
-function decodeDoomPicture(data: Uint8Array): { rgb: Uint8Array; width: number; height: number } | null {
-  if (data.length < 8) return null;
-  const view = new DataView(data.buffer, data.byteOffset, data.byteLength);
-  const width = view.getUint16(0, true);
-  const height = view.getUint16(2, true);
-  // leftoffset/topoffset at bytes 4..7 — unused for full-screen images.
-  if (width === 0 || height === 0 || width > 4096 || height > 4096) return null;
-  if (8 + width * 4 > data.length) return null;
-
-  const palette = getPalette();
-  const rgb = new Uint8Array(width * height * 3);
-
-  for (let x = 0; x < width; x++) {
-    const colOff = view.getUint32(8 + x * 4, true);
-    if (colOff >= data.length) return null;
-    let i = colOff;
-    let prevTop = -1;
-    while (i < data.length) {
-      const topdelta = data[i];
-      if (topdelta === 0xff) break;
-      i += 1;
-      if (i >= data.length) return null;
-      const length = data[i];
-      i += 1;
-      // skip unused padding byte
-      i += 1;
-      // tall-patch continuation: if topdelta <= prevTop, it's a delta from prevTop
-      const actualTop = topdelta > prevTop ? topdelta : prevTop + topdelta;
-      prevTop = actualTop;
-      if (i + length > data.length) return null;
-      for (let n = 0; n < length; n++) {
-        const y = actualTop + n;
-        if (y >= 0 && y < height) {
-          const idx = data[i + n];
-          const base = (y * width + x) * 3;
-          rgb[base + 0] = palette[idx * 3 + 0];
-          rgb[base + 1] = palette[idx * 3 + 1];
-          rgb[base + 2] = palette[idx * 3 + 2];
-        }
-      }
-      i += length;
-      // skip trailing unused padding byte
-      i += 1;
-    }
-  }
-  return { rgb, width, height };
-}
-
-async function encodeRgbToPng(rgb: Uint8Array, width: number, height: number): Promise<Uint8Array> {
-  const canvas = new OffscreenCanvas(width, height);
-  const ctx = canvas.getContext("2d");
-  if (!ctx) throw new Error("OffscreenCanvas 2D context unavailable");
-  const imageData = ctx.createImageData(width, height);
-  for (let i = 0; i < width * height; i++) {
-    imageData.data[i * 4 + 0] = rgb[i * 3 + 0];
-    imageData.data[i * 4 + 1] = rgb[i * 3 + 1];
-    imageData.data[i * 4 + 2] = rgb[i * 3 + 2];
-    imageData.data[i * 4 + 3] = 255;
-  }
-  ctx.putImageData(imageData, 0, 0);
-  const blob = await canvas.convertToBlob({ type: "image/png" });
-  return new Uint8Array(await blob.arrayBuffer());
-}
-
 // Reads a candidate title-screen lump (from a WAD or PK3 entry) and returns
 // PNG bytes ready to drop on disk. Two paths: PNG passthrough when the entry
 // is already PNG (modern PK3s), and Doom posted-column decode otherwise.
@@ -168,9 +100,9 @@ async function imageBytesToPng(data: Uint8Array): Promise<Titlepic | null> {
     const height = view.getUint32(20, false);
     return { png: data, width, height };
   }
-  const decoded = decodeDoomPicture(data);
+  const decoded = decodeDoomPicture(data, getPalette(), false);
   if (!decoded) return null;
-  const png = await encodeRgbToPng(decoded.rgb, decoded.width, decoded.height);
+  const png = await encodeDoomPng(decoded);
   return { png, width: decoded.width, height: decoded.height };
 }
 
@@ -200,31 +132,7 @@ export async function inspectGameFile(filename: string, path: string): Promise<F
 }
 
 async function inspectWadFromFile(path: string): Promise<FileInspection> {
-  const header = await readRange(path, 0, 12);
-  const magic = String.fromCharCode(header[0], header[1], header[2], header[3]);
-  if (magic !== "IWAD" && magic !== "PWAD") {
-    throw new Error(`Not a WAD file (magic: ${magic})`);
-  }
-  const headerView = new DataView(header.buffer, header.byteOffset, header.byteLength);
-  const numLumps = headerView.getInt32(4, true);
-  const dirOffset = headerView.getInt32(8, true);
-  if (numLumps < 0) throw new Error(`Invalid WAD: negative lump count (${numLumps})`);
-
-  const dir = await readRange(path, dirOffset, numLumps * 16);
-  const view = new DataView(dir.buffer, dir.byteOffset, dir.byteLength);
-  const lumps: { name: string; offset: number; size: number }[] = [];
-  for (let i = 0; i < numLumps; i++) {
-    const entry = i * 16;
-    const offset = view.getInt32(entry, true);
-    const size = view.getInt32(entry + 4, true);
-    let name = "";
-    for (let j = 0; j < 8; j++) {
-      const c = dir[entry + 8 + j];
-      if (c === 0) break;
-      name += String.fromCharCode(c);
-    }
-    lumps.push({ name, offset, size });
-  }
+  const { magic, entries: lumps } = await readWadDirectory(path);
 
   const lumpNames = lumps.map(l => l.name);
   const mapNames = Array.from(new Set(lumpNames.filter(n => MAP_NAME_RE.test(n)))).sort();
@@ -237,7 +145,7 @@ async function inspectWadFromFile(path: string): Promise<FileInspection> {
 
   const mapInfoLump = lumps.find(l => l.name === "ZMAPINFO" || l.name === "MAPINFO");
   if (mapInfoLump) {
-    const text = decodeText(await readRange(path, mapInfoLump.offset, mapInfoLump.size));
+    const text = decodeText(await readWadRange(path, mapInfoLump.offset, mapInfoLump.size));
     const m = text.match(MAPINFO_MAP_NAME_RE);
     if (m) firstMapTitle = m[1];
   }
@@ -248,7 +156,7 @@ async function inspectWadFromFile(path: string): Promise<FileInspection> {
   for (const lumpName of ["TITLEPIC", "INTERPIC"]) {
     const lump = lumps.find(l => l.name === lumpName);
     if (lump) {
-      const bytes = await readRange(path, lump.offset, lump.size);
+      const bytes = await readWadRange(path, lump.offset, lump.size);
       try {
         titlepic = await imageBytesToPng(bytes);
         if (titlepic) break;

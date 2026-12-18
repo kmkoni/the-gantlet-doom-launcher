@@ -1,0 +1,40 @@
+{
+  "slug": "ure-e2",
+  "title": "URE:E2",
+  "authors": [
+    {
+      "name": "Zylinderkatze"
+    }
+  ],
+  "year": 2026,
+  "description": "The second episode of UnAligned: Retrograde Experience replaces Ultimate Doom’s E2 maps.",
+  "iwad": "doom",
+  "type": "episode",
+  "sourcePort": "vanilla",
+  "requires": [],
+  "downloads": [
+    {
+      "type": "idgames",
+      "url": "https://www.gamers.org/pub/idgames/levels/doom/s-u/ure-e2.zip",
+      "filename": "ure-e2.zip"
+    }
+  ],
+  "thumbnail": "https://cdn.jsdelivr.net/gh/kmkoni/the-ultimate-rusted-doom-launcher@main/content/assets/thumbnails/ure-e2.webp",
+  "screenshots": [],
+  "youtubeVideos": [],
+  "awards": [
+    {
+      "type": "cacoward",
+      "year": 2026
+    }
+  ],
+  "tags": [],
+  "difficulty": "unknown",
+  "urls": [
+    "https://www.doomworld.com/cacowards/2026/",
+    "https://www.gamers.org/pub/idgames/levels/doom/s-u/ure-e2.txt"
+  ],
+  "notes": "",
+  "_schemaVersion": 1,
+  "_source": "manual"
+}

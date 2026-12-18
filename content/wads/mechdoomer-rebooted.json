@@ -1,0 +1,40 @@
+{
+  "slug": "mechdoomer-rebooted",
+  "title": "MechDoomer: Rebooted",
+  "authors": [
+    {
+      "name": "Redxone"
+    }
+  ],
+  "year": 2026,
+  "description": "Pilot and customize BattleTech-inspired mechs while playing Doom II maps.",
+  "iwad": "doom2",
+  "type": "gameplay-mod",
+  "sourcePort": "gzdoom",
+  "requires": [],
+  "downloads": [
+    {
+      "type": "github",
+      "url": "https://github.com/Lewisk3/MechDoomer-Rebooted/releases/download/v1.01/lk_mdr_v101_hotfix.pk3",
+      "filename": "lk_mdr_v101_hotfix.pk3"
+    }
+  ],
+  "thumbnail": "https://cdn.jsdelivr.net/gh/kmkoni/the-ultimate-rusted-doom-launcher@main/content/assets/thumbnails/mechdoomer-rebooted.webp",
+  "screenshots": [],
+  "youtubeVideos": [],
+  "awards": [
+    {
+      "type": "cacoward",
+      "year": 2026
+    }
+  ],
+  "tags": [],
+  "difficulty": "unknown",
+  "urls": [
+    "https://www.doomworld.com/cacowards/2026/",
+    "https://github.com/Lewisk3/MechDoomer-Rebooted/releases/tag/v1.01"
+  ],
+  "notes": "Use a current version of UZDoom.",
+  "_schemaVersion": 1,
+  "_source": "manual"
+}

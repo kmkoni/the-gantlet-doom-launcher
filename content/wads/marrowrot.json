@@ -1,0 +1,40 @@
+{
+  "slug": "marrowrot",
+  "title": "Marrowrot",
+  "authors": [
+    {
+      "name": "Remmirath"
+    }
+  ],
+  "year": 2025,
+  "description": "A replacement for Ultimate Doom’s first episode, made for the limits of the original game.",
+  "iwad": "doom",
+  "type": "episode",
+  "sourcePort": "vanilla",
+  "requires": [],
+  "downloads": [
+    {
+      "type": "idgames",
+      "url": "https://ftpmirror.infania.net/pub/idgames/levels/doom/m-o/marrowrt.zip",
+      "filename": "marrowrt.zip"
+    }
+  ],
+  "thumbnail": "https://cdn.jsdelivr.net/gh/kmkoni/the-ultimate-rusted-doom-launcher@main/content/assets/thumbnails/marrowrot.webp",
+  "screenshots": [],
+  "youtubeVideos": [],
+  "awards": [
+    {
+      "type": "mention",
+      "year": 2025
+    }
+  ],
+  "tags": [],
+  "difficulty": "unknown",
+  "urls": [
+    "https://www.doomworld.com/cacowards/2025/",
+    "https://ftpmirror.infania.net/pub/idgames/levels/doom/m-o/marrowrt.txt"
+  ],
+  "notes": "",
+  "_schemaVersion": 1,
+  "_source": "manual"
+}

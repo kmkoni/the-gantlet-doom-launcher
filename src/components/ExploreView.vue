@@ -6,18 +6,21 @@ import ExploreCard from "./ExploreCard.vue";
 import type { Iwad, WadEntry } from "../lib/schema";
 import { useWadSummaries } from "../composables/useWadSummaries";
 import { TYPE_LABELS, IWAD_LABELS } from "../lib/constants";
+import { compareDoomedRatings, DOOMED_TIERS, getDoomedRating, UNINDEXED } from "../lib/doomedIndex";
 
-const { wads, initialQuery } = defineProps<{
+const { wads, initialQuery, fixedOrder } = defineProps<{
   wads: WadEntry[];
   initialQuery?: string;
+  fixedOrder?: boolean;
 }>();
 
 const emit = defineEmits<{
   play: [wad: WadEntry];
   delete: [wad: WadEntry];
+  edit: [wad: WadEntry];
 }>();
 
-const { getDifficulty, getVibe } = useWadSummaries();
+const { getVibe } = useWadSummaries();
 
 // Filter/sort state
 const searchQuery = ref(initialQuery ?? "");
@@ -43,6 +46,7 @@ const filterDefs = computed(() => {
   // Get unique IWADs from data
   const iwads = [...new Set(wads.map(w => w.iwad))].sort();
   const types = [...new Set(wads.map(w => w.type))].sort();
+  const tiers = new Set(wads.map(w => getDoomedRating(w.slug)?.tier ?? UNINDEXED));
 
   return [
     {
@@ -58,12 +62,9 @@ const filterDefs = computed(() => {
     {
       key: "difficulty",
       label: "Difficulty",
-      options: [
-        { value: "chill", label: "Chill (1-3)" },
-        { value: "spicy", label: "Spicy (3.5-5)" },
-        { value: "brutal", label: "Brutal (5-7)" },
-        { value: "nightmare", label: "Nightmare (7+)" },
-      ],
+      options: ([...DOOMED_TIERS, UNINDEXED] as const)
+        .filter(tier => tiers.has(tier))
+        .map(tier => ({ value: tier, label: tier })),
     },
   ];
 });
@@ -107,17 +108,7 @@ const filteredWads = computed(() => {
 
   // Difficulty filter
   if (activeFilters.value.difficulty) {
-    result = result.filter(w => {
-      const d = getDifficulty(w.slug);
-      if (d === null) return false;
-      switch (activeFilters.value.difficulty) {
-        case "chill": return d <= 3;
-        case "spicy": return d > 3 && d <= 5;
-        case "brutal": return d > 5 && d <= 7;
-        case "nightmare": return d > 7;
-        default: return true;
-      }
-    });
+    result = result.filter(w => (getDoomedRating(w.slug)?.tier ?? UNINDEXED) === activeFilters.value.difficulty);
   }
 
   // Sort
@@ -127,16 +118,9 @@ const filteredWads = computed(() => {
         return b.year - a.year;
       case "year-asc":
         return a.year - b.year;
-      case "diff-asc": {
-        const da = getDifficulty(a.slug) ?? 5;
-        const db = getDifficulty(b.slug) ?? 5;
-        return da - db;
-      }
-      case "diff-desc": {
-        const da = getDifficulty(a.slug) ?? 5;
-        const db = getDifficulty(b.slug) ?? 5;
-        return db - da;
-      }
+      case "diff-asc":
+      case "diff-desc":
+        return compareDoomedRatings(a.slug, b.slug, sortBy.value === "diff-desc");
       case "alpha":
         return a.title.localeCompare(b.title);
       default:
@@ -149,7 +133,7 @@ const filteredWads = computed(() => {
 <template>
   <div>
     <FilterBar
-      :sort-options="sortOptions"
+      :sort-options="fixedOrder ? [] : sortOptions"
       default-sort="year-desc"
       :filters="filterDefs"
       :item-count="wads.length"
@@ -166,13 +150,17 @@ const filteredWads = computed(() => {
       <p class="text-zinc-600 text-sm mt-2">Try adjusting your search or filters</p>
     </div>
 
-    <div v-else class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-      <ExploreCard
-        v-for="wad in filteredWads"
-        :key="wad.slug"
-        :wad="wad"
-        @play="emit('play', $event)"
-      />
-    </div>
+    <slot v-else :results="filteredWads">
+      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <ExploreCard
+          v-for="wad in filteredWads"
+          :key="wad.slug"
+          :wad="wad"
+          @play="emit('play', $event)"
+          @delete="emit('delete', $event)"
+          @edit="emit('edit', $event)"
+        />
+      </div>
+    </slot>
   </div>
 </template>

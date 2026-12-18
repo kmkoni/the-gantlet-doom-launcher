@@ -2,18 +2,21 @@ import { ref } from "vue";
 import { invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { readDir, mkdir } from "@tauri-apps/plugin-fs";
-import { IWADS, type Iwad } from "../lib/schema";
+import { IWADS, type Iwad, type WadEntry } from "../lib/schema";
 import type { SkillLevel } from "../lib/statsSchema";
+import type { SessionLaunch } from "../lib/gameplayLogSchema";
 import { useSettings } from "./useSettings";
 import { useGameplayLog } from "./useGameplayLog";
 import { useLibrary } from "./useLibrary";
 import { isExistsError } from "../lib/errors";
+import { engineLaunchArgs, type EngineChoice } from "../lib/doomEngines";
 
 // Session tracking for gameplay log
 interface SessionInfo {
   slug: string;
   skill: SkillLevel;
   startedAt: Date;
+  launch?: SessionLaunch;
 }
 
 // Singleton state - shared across all components
@@ -28,18 +31,24 @@ const iwadFilenames = new Map<Iwad, string>(); // e.g., "doom" -> "doom.wad"
 let exitListener: UnlistenFn | null = null;
 
 async function handleEngineExit() {
-  isRunning.value = false;
   const session = currentSession.value;
   currentSession.value = null;
-  if (!session) return;
+  const endedAt = new Date();
+  let log: Array<[number, string]> | null = null;
   try {
-    const log = await invoke<Array<[number, string]> | null>("get_gzdoom_log");
-    if (log && log.length > 0) {
-      const { saveGameplayLog } = useGameplayLog();
-      await saveGameplayLog(session.slug, session.skill, log, session.startedAt, new Date());
-    }
+    if (session) log = await invoke<Array<[number, string]> | null>("get_gzdoom_log");
   } catch (e) {
-    console.error("Failed to save gameplay log:", e);
+    console.error("Failed to read gameplay log:", e);
+  } finally {
+    isRunning.value = false;
+  }
+  if (session && log) {
+    try {
+      const { saveGameplayLog } = useGameplayLog();
+      await saveGameplayLog(session.slug, session.skill, log, session.startedAt, endedAt, session.launch);
+    } catch (e) {
+      console.error("Failed to save gameplay log:", e);
+    }
   }
 }
 
@@ -74,7 +83,13 @@ export function useGZDoom() {
     console.log("[detectIwads] Available IWADs:", availableIwads.value);
   }
 
+  function iwadPath(iwad: Iwad): string | undefined {
+    const filename = iwadFilenames.get(iwad);
+    return filename ? lib.iwadFile(filename) : undefined;
+  }
+
   async function launch(
+    choice: EngineChoice,
     wadPath: string,
     iwad: Iwad,
     // Load order matters: dependencies (resource packs) come before the
@@ -83,11 +98,14 @@ export function useGZDoom() {
     modFiles: string[] = [],
     wadSlug?: string,
     skill: SkillLevel = "HMP",
-    extraArgs: string[] = []
+    extraArgs: string[] = [],
+    sourcePort?: WadEntry["sourcePort"],
+    sessionLaunch?: SessionLaunch,
   ) {
-    const filename = iwadFilenames.get(iwad);
-    if (!filename) throw new Error(`IWAD ${iwad} not detected`);
-    const iwadPath = lib.iwadFile(filename);
+    if (isRunning.value) throw new Error("A Doom engine is already running.");
+
+    const baseWad = iwadPath(iwad);
+    if (!baseWad) throw new Error(`IWAD ${iwad} not detected`);
 
     // Create per-WAD save directory if slug provided
     const saveDir = wadSlug ? lib.savesDir(wadSlug) : null;
@@ -100,19 +118,10 @@ export function useGZDoom() {
       }
     }
 
-    const args = [
-      "-iwad", iwadPath,
-      ...depFiles.flatMap(f => ["-file", f]),
-      ...(wadPath ? ["-file", wadPath] : []),
-      ...modFiles.flatMap(f => ["-file", f]),
-      ...(saveDir ? ["-savedir", saveDir] : []),
-      ...extraArgs,
-    ];
+    const files = [...depFiles, ...(wadPath ? [wadPath] : []), ...modFiles];
+    const args = engineLaunchArgs(choice.engine, baseWad, files, saveDir, extraArgs, sourcePort);
 
-    const gzdoomPath = settings.value.gzdoomPath;
-    if (!gzdoomPath) {
-      throw new Error("GZDoom not configured");
-    }
+    if (isRunning.value) throw new Error("A Doom engine is already running.");
 
     // Track session info for gameplay log
     if (wadSlug) {
@@ -120,18 +129,23 @@ export function useGZDoom() {
         slug: wadSlug,
         skill,
         startedAt: new Date(),
+        launch: sessionLaunch,
       };
     }
 
-    // Register the exit listener before launching so the event can't beat it.
-    if (!exitListener) {
-      exitListener = await listen("gzdoom-exited", handleEngineExit);
-    }
-
-    // Use Rust command to launch GZDoom (supports custom paths)
-    await invoke("launch_gzdoom", { gzdoomPath, args });
     isRunning.value = true;
+    try {
+      // Register the listener before the engine can exit.
+      if (!exitListener) {
+        exitListener = await listen("gzdoom-exited", handleEngineExit);
+      }
+      await invoke("launch_gzdoom", { gzdoomPath: choice.path, args });
+    } catch (e) {
+      currentSession.value = null;
+      isRunning.value = false;
+      throw e;
+    }
   }
 
-  return { isRunning, availableIwads, detectIwads, launch };
+  return { isRunning, availableIwads, detectIwads, iwadPath, launch };
 }

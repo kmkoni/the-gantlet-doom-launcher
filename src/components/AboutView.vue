@@ -1,32 +1,68 @@
 <script setup lang="ts">
-import { Skull } from "@lucide/vue";
+import { ref } from "vue";
+import { ExternalLink } from "@lucide/vue";
 import { open } from "@tauri-apps/plugin-shell";
+import appIcon from "../../src-tauri/icons/128x128.png";
+import { ORIGINAL_REPOSITORY, PROJECT_REPOSITORY } from "../lib/constants";
+import { getErrorMessage } from "../lib/errors";
+import DoomTitle from "./DoomTitle.vue";
+
+defineProps<{ titleWords?: string[] }>();
 import { APP_VERSION, GIT_HASH, GIT_DATE } from "../lib/version";
+
+const linkError = ref("");
+
+async function openLink(url: string) {
+  linkError.value = "";
+  try {
+    await open(url);
+  } catch (error) {
+    linkError.value = getErrorMessage(error);
+  }
+}
 </script>
 
 <template>
-  <div class="flex flex-col items-center justify-center h-full text-center space-y-6">
-    <Skull :size="64" :stroke-width="1.5" class="text-rose-600" />
+  <section aria-labelledby="about-title" class="mx-auto flex min-h-full max-w-lg flex-col items-center justify-center gap-5 py-8 text-center">
+    <img :src="appIcon" alt="" class="h-24 w-24" />
 
     <div>
-      <h1 class="text-2xl font-bold tracking-tight">Rusted Doom Launcher</h1>
-      <p class="text-zinc-500 mt-2 font-mono text-sm">
-        v{{ APP_VERSION }} · {{ GIT_HASH }} · {{ GIT_DATE }}
+      <h1 id="about-title" class="doom-wordmark text-2xl"><DoomTitle :words="titleWords" /></h1>
+      <p class="mt-2 font-mono text-sm text-zinc-300">
+        Version {{ APP_VERSION }}<template v-if="GIT_HASH !== 'dev'"> · {{ GIT_HASH }} · {{ GIT_DATE }}</template>
       </p>
     </div>
 
-    <p class="text-sm text-zinc-400">
-      Browse, download, and play Doom community WADs.
+    <p class="text-sm leading-relaxed text-zinc-300">
+      Browse community WADs and Cacowards releases, or launch individual DOOMED Index maps with UZDoom, DSDA-Doom, or GZDoom.
     </p>
 
-    <div class="text-sm text-zinc-500">
-      <span>MIT License · Source code: </span>
+    <div class="flex flex-wrap justify-center gap-2">
       <button
-        class="text-zinc-400 hover:text-zinc-200 transition-colors font-mono"
-        @click="open('https://github.com/stared/rusted-doom-launcher')"
+        type="button"
+        class="doom-action inline-flex items-center gap-2 px-3 py-2 text-xs hover:text-amber-200"
+        @click="openLink(PROJECT_REPOSITORY)"
       >
-        stared/rusted-doom-launcher
+        Source code <ExternalLink :size="13" aria-hidden="true" />
+      </button>
+      <button
+        type="button"
+        class="doom-action inline-flex items-center gap-2 px-3 py-2 text-xs hover:text-amber-200"
+        @click="openLink(`${PROJECT_REPOSITORY}/issues`)"
+      >
+        Report an issue <ExternalLink :size="13" aria-hidden="true" />
       </button>
     </div>
-  </div>
+    <p v-if="linkError" role="alert" class="text-sm text-red-200">{{ linkError }}</p>
+
+    <div class="space-y-2 text-xs leading-relaxed text-zinc-400">
+      <p>MIT License</p>
+      <p>
+        Original idea and code by Piotr Migdał and contributors.
+        <button type="button" class="text-zinc-300 underline underline-offset-2 hover:text-amber-200" @click="openLink(ORIGINAL_REPOSITORY)">
+          Original Rusted Doom Launcher
+        </button>
+      </p>
+    </div>
+  </section>
 </template>

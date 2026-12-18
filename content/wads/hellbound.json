@@ -1,0 +1,40 @@
+{
+  "slug": "hellbound",
+  "title": "Hellbound",
+  "authors": [
+    {
+      "name": "Zoltán Sófalvi (Z86)"
+    }
+  ],
+  "year": 2013,
+  "description": "A 32-map Doom II megawad whose linked levels trace a route through ruined cities, techbases, and Hell.",
+  "iwad": "doom2",
+  "type": "megawad",
+  "sourcePort": "limit_removing",
+  "requires": [],
+  "downloads": [
+    {
+      "type": "idgames",
+      "url": "https://www.gamers.org/pub/idgames/levels/doom2/Ports/megawads/hellbnd.zip",
+      "filename": "hellbnd.zip"
+    }
+  ],
+  "thumbnail": "",
+  "screenshots": [],
+  "youtubeVideos": [],
+  "awards": [
+    {
+      "type": "runner-up",
+      "year": 2013
+    }
+  ],
+  "tags": [],
+  "difficulty": "unknown",
+  "urls": [
+    "https://www.doomworld.com/20years/",
+    "https://legacy.doomworld.com/idgames/levels/doom2/Ports/megawads/hellbnd"
+  ],
+  "notes": "",
+  "_schemaVersion": 1,
+  "_source": "manual"
+}

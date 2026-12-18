@@ -2,7 +2,6 @@ export interface WadSummary {
   slug: string;
   title: string;
   authors: string[];
-  difficulty_rating: number | null;
   vibe: string | null;
   praise: string | null;
 }
@@ -18,13 +17,9 @@ for (const summary of summariesData as WadSummary[]) {
 }
 
 export function useWadSummaries() {
-  function getDifficulty(slug: string): number | null {
-    return summariesMap.get(slug)?.difficulty_rating ?? null;
-  }
-
   function getVibe(slug: string): string | null {
     return summariesMap.get(slug)?.vibe ?? null;
   }
 
-  return { getDifficulty, getVibe };
+  return { getVibe };
 }
