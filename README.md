@@ -44,8 +44,8 @@ Run the launcher from source. [Building from source](#building-from-source)
 
 ## First run
 
-1. Open **Settings → Doom Engines** and use **Browse** beside each source port you want to configure. On macOS, select `dsda-launcher.app` in the DSDA-Doom row to use the engine bundled with it.
-2. Under **Available IWADs**, click **Open IWAD Folder** and copy your base game WADs into that folder. For a GOG offline installer, use **Import IWADs from GOG** with `innoextract` installed. [innoextract](https://constexpr.org/innoextract/)
+1. Open **Settings → Doom Engines** and use **Browse** beside each source port you want to configure. On macOS, the DSDA-Doom row accepts the standalone `dsda-doom` executable or `dsda-launcher.app`. The launcher uses the executable inside the bundle when you select the app.
+2. Under **Available IWADs**, click **Select IWAD Folder** and choose the folder containing your base game WADs. The launcher remembers that folder and checks the library’s `iwads/` folder for missing games. **Use default** switches back to the library folder. For a GOG offline installer, use **Import IWADs from GOG** with `innoextract` installed. [innoextract](https://constexpr.org/innoextract/)
 3. Pick a WAD in **Play**, **Explore**, or **Cacowards**. The launcher checks the WAD, its dependencies, and any active mods. If multiple configured engines are compatible, you can pick one in the launch dialog. If only one is compatible, it launches directly.
 
 The launcher recommends DSDA-Doom for compatible catalog WADs when it’s configured. WADs and mods that require GZDoom features use UZDoom or GZDoom.

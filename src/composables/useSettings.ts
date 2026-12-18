@@ -10,6 +10,7 @@ const OLD_APP_NAME = "gzdoom";
 interface Settings {
   engines: EnginePaths;
   libraryPath: string;        // Never null after init
+  iwadsPath: string | null;   // Optional folder searched before the library's iwads directory
   activeMods: string[];       // slugs of gameplay mods layered into every launch
 }
 
@@ -77,7 +78,7 @@ interface MigratedIwad {
   from: string;  // source directory path
 }
 
-const settings = ref<Settings>({ engines: {}, libraryPath: "", activeMods: [] });
+const settings = ref<Settings>({ engines: {}, libraryPath: "", iwadsPath: null, activeMods: [] });
 const migratedIwads = ref<MigratedIwad[]>([]);
 const initialized = ref(false);
 const isFirstRun = ref(false);
@@ -193,6 +194,7 @@ export function useSettings() {
       hasEngineList = !!parsed.engines && typeof parsed.engines === "object" && !Array.isArray(parsed.engines);
       settings.value.engines = readEnginePaths(parsed.engines, parsed.gzdoomPath);
       if (typeof parsed.libraryPath === "string") settings.value.libraryPath = parsed.libraryPath;
+      if (typeof parsed.iwadsPath === "string" && parsed.iwadsPath) settings.value.iwadsPath = parsed.iwadsPath;
       if (Array.isArray(parsed.activeMods)) settings.value.activeMods = parsed.activeMods;
     }
 
@@ -256,10 +258,11 @@ export function useSettings() {
     initialized.value = true;
   }
 
-  async function saveSettings(): Promise<void> {
-    const snapshot = JSON.stringify(settings.value, null, 2);
+  async function saveSettings(update: Partial<Settings> = {}): Promise<void> {
     const write = settingsWrite.catch(() => {}).then(async () => {
+      const snapshot = JSON.stringify({ ...settings.value, ...update }, null, 2);
       await writeTextFile(await getSettingsPath(), snapshot);
+      Object.assign(settings.value, update);
     });
     settingsWrite = write;
     await write;
@@ -276,6 +279,10 @@ export function useSettings() {
   async function setLibraryPath(path: string): Promise<void> {
     settings.value.libraryPath = path;
     await saveSettings();
+  }
+
+  function setIwadsPath(path: string | null): Promise<void> {
+    return saveSettings({ iwadsPath: path });
   }
 
   async function toggleActiveMod(slug: string): Promise<void> {
@@ -301,6 +308,7 @@ export function useSettings() {
     initSettings,
     setEnginePath,
     setLibraryPath,
+    setIwadsPath,
     toggleActiveMod,
     pruneActiveMods,
   };

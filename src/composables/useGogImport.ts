@@ -106,7 +106,7 @@ async function extractFromGOG(
 }
 
 export function useGogImport() {
-  const { iwadsDir } = useLibrary();
+  const { managedIwadsDir } = useLibrary();
 
   async function checkInnoextract(): Promise<boolean> {
     return (await findInnoextract()) !== null;
@@ -117,7 +117,7 @@ export function useGogImport() {
     if (!innoCmd) {
       throw new Error(`innoextract not found. Install it with: ${innoextractInstallHint()}`);
     }
-    return extractFromGOG(installerPath, iwadsDir(), innoCmd);
+    return extractFromGOG(installerPath, managedIwadsDir(), innoCmd);
   }
 
   return { checkInnoextract, importFromGOG, innoextractInstallHint };

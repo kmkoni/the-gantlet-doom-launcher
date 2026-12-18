@@ -1,11 +1,12 @@
 /**
  * Central library directory layout.
- * Every path into the data folder goes through here.
- * All functions return synchronous strings — no IPC needed for path joining.
+ * Central paths into the data folder and the configured IWAD directories.
  */
 
 import { useSettings } from "./useSettings";
 import { getOs } from "../lib/platform";
+import { readDir } from "@tauri-apps/plugin-fs";
+import { isNotFoundError } from "../lib/errors";
 
 const SEP = getOs() === "win" ? "\\" : "/";
 
@@ -21,11 +22,32 @@ export function useLibrary() {
     return [base(), ...parts].join(SEP);
   }
 
+  const managedIwadsDir = () => p("iwads");
+  const iwadsDir = () => settings.value.iwadsPath ?? managedIwadsDir();
+
+  async function readIwadFiles(): Promise<Map<string, string>> {
+    const files = new Map<string, string>();
+    for (const folder of new Set([iwadsDir(), managedIwadsDir()])) {
+      try {
+        for (const entry of await readDir(folder)) {
+          const name = entry.name.toLowerCase();
+          if ((!entry.isFile && !entry.isSymlink) || !name.endsWith(".wad") || files.has(name)) continue;
+          const separator = folder.endsWith("/") || folder.endsWith(SEP) ? "" : SEP;
+          files.set(name, `${folder}${separator}${entry.name}`);
+        }
+      } catch (error) {
+        if (!isNotFoundError(error)) console.warn("Could not read IWAD folder:", folder, error);
+      }
+    }
+    return files;
+  }
+
   return {
     /** Root library path. */
     base,
-    /** iwads/ — IWAD files (doom2.wad, etc.) */
-    iwadsDir: () => p("iwads"),
+    iwadsDir,
+    managedIwadsDir,
+    readIwadFiles,
     /** saves/{slug}/ — GZDoom .zds save files */
     savesDir: (slug: string) => p("saves", slug),
     /** stats/{slug}/ — Captured play session JSONs */
@@ -36,8 +58,6 @@ export function useLibrary() {
     levelNamesPath: (slug: string) => p("level-names", `${slug}.json`),
     /** level-names/ directory */
     levelNamesDir: () => p("level-names"),
-    /** Path to a specific IWAD file */
-    iwadFile: (filename: string) => p("iwads", filename),
     /** Path to a downloaded WAD/ZIP file in library root */
     wadFile: (filename: string) => p(filename),
   };

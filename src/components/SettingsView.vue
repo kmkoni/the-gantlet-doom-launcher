@@ -1,9 +1,8 @@
 <script setup lang="ts">
 import { ref, watch, onMounted, computed } from "vue";
 import { open as openDialog } from "@tauri-apps/plugin-dialog";
-import { open as openShell } from "@tauri-apps/plugin-shell";
 import { invoke } from "@tauri-apps/api/core";
-import { mkdir } from "@tauri-apps/plugin-fs";
+import { mkdir, readDir } from "@tauri-apps/plugin-fs";
 import { join } from "@tauri-apps/api/path";
 import { Check, X } from "@lucide/vue";
 import { useSettings } from "../composables/useSettings";
@@ -17,12 +16,13 @@ import { shortenPath, getOs } from "../lib/platform";
 import { ENGINES, ENGINE_NAMES, engineForPath, type Engine } from "../lib/doomEngines";
 import { getErrorMessage } from "../lib/errors";
 
-const { settings, migratedIwads, setEnginePath, setLibraryPath } = useSettings();
+const { settings, migratedIwads, setEnginePath, setLibraryPath, setIwadsPath } = useSettings();
 const { checkInnoextract, importFromGOG, innoextractInstallHint } = useGogImport();
 const { availableIwads, detectIwads } = useGZDoom();
 const { wads } = useWads();
 const { iwadsDir } = useLibrary();
 const { registerOwnedExpansions } = useDownload();
+const os = getOs();
 
 // IWADs required by games in the catalog
 const requiredIwads = computed<Iwad[]>(() => {
@@ -134,18 +134,17 @@ async function browseAndImportGOG() {
 }
 
 async function browseEngine(engine: Engine) {
-  const os = getOs();
   const macFilter = { name: "Mac Application", extensions: ["app"] };
   const winFilter = { name: "Windows Executable", extensions: ["exe"] };
   const anyFilter = { name: "Any", extensions: ["*"] };
-  const filters = os === "mac"
-    ? [macFilter, winFilter, anyFilter]
-    : os === "win"
-      ? [winFilter, macFilter, anyFilter]
-      : [anyFilter, macFilter, winFilter];
+  // The standalone DSDA-Doom binary on macOS and Linux has no extension.
+  const filters = engine === "dsda-doom" && os !== "win" ? undefined
+    : os === "mac" ? [macFilter, winFilter, anyFilter]
+    : os === "win" ? [winFilter, macFilter, anyFilter]
+    : [anyFilter, macFilter, winFilter];
   try {
     const path = await openDialog({
-      title: engine === "dsda-doom" ? "Select DSDA-Doom or dsda-launcher.app" : `Select ${ENGINE_NAMES[engine]}`,
+      title: engine === "dsda-doom" && os === "mac" ? "Select dsda-doom or dsda-launcher.app" : `Select ${ENGINE_NAMES[engine]}`,
       filters,
       directory: false,
       multiple: false,
@@ -195,13 +194,33 @@ async function browseLibrary() {
   }
 }
 
-async function openIwadsDirectory() {
+async function browseIwads() {
   try {
-    const dir = iwadsDir();
-    await mkdir(dir, { recursive: true });
-    await openShell(dir);
+    const selected = await openDialog({
+      title: "Select IWAD Folder",
+      directory: true,
+      multiple: false,
+      defaultPath: iwadsDir(),
+    });
+    if (!selected) return;
+    await readDir(selected);
+    await changeIwadsFolder(selected);
   } catch (e) {
-    errorMsg.value = e instanceof Error ? e.message : String(e);
+    errorMsg.value = getErrorMessage(e);
+  }
+}
+
+async function changeIwadsFolder(path: string | null) {
+  refreshingIwads.value = true;
+  try {
+    await setIwadsPath(path);
+    await detectIwads();
+    await registerOwnedExpansions();
+    errorMsg.value = "";
+  } catch (e) {
+    errorMsg.value = getErrorMessage(e);
+  } finally {
+    refreshingIwads.value = false;
   }
 }
 
@@ -209,6 +228,9 @@ async function refreshIwads() {
   refreshingIwads.value = true;
   try {
     await detectIwads();
+    await registerOwnedExpansions();
+  } catch (e) {
+    errorMsg.value = getErrorMessage(e);
   } finally {
     refreshingIwads.value = false;
   }
@@ -231,6 +253,9 @@ async function refreshIwads() {
               <div class="font-medium">{{ ENGINE_NAMES[engine] }} <span class="text-xs text-zinc-400">{{ engineVersions[engine] }}</span></div>
               <p class="mt-1 break-all text-sm text-zinc-400">
                 {{ settings.engines[engine] ? shortenPath(settings.engines[engine] ?? null) : "Unconfigured" }}
+              </p>
+              <p v-if="engine === 'dsda-doom' && os === 'mac'" class="mt-1 text-xs text-zinc-400">
+                Choose the <code>dsda-doom</code> executable or <code>dsda-launcher.app</code>.
               </p>
             </div>
             <div class="flex shrink-0 items-center gap-2">
@@ -256,7 +281,7 @@ async function refreshIwads() {
           <div>
             <label class="text-sm font-medium text-zinc-300">Data Folder</label>
             <p class="text-sm text-zinc-500 mt-1">{{ shortenPath(settings.libraryPath) }}</p>
-            <p class="text-xs text-zinc-500 mt-1">Place IWADs in the <code class="bg-zinc-700 px-1 rounded">iwads</code> subfolder. Saves and statistics will also be stored here.</p>
+            <p class="text-xs text-zinc-500 mt-1">Downloads, saves, statistics, and GOG imports are stored here.</p>
             <p v-for="group in migratedIwadsBySource" :key="group.from" class="text-xs text-green-400 mt-1">
               Copied {{ group.names }} from {{ group.from }}
             </p>
@@ -272,14 +297,23 @@ async function refreshIwads() {
 
       <!-- Available IWADs -->
       <div class="rounded-lg bg-zinc-800/50 p-4">
-        <div class="flex items-center justify-between gap-4">
+        <div class="flex flex-wrap items-center justify-between gap-4">
           <label class="text-sm font-medium text-zinc-300">Available IWADs</label>
           <div class="flex items-center gap-2">
             <button
-              class="rounded bg-zinc-700 px-3 py-1.5 text-xs text-zinc-300 transition-colors hover:bg-zinc-600"
-              @click="openIwadsDirectory"
+              v-if="settings.iwadsPath"
+              class="rounded bg-zinc-700 px-3 py-1.5 text-xs text-zinc-300 transition-colors hover:bg-zinc-600 disabled:opacity-50"
+              :disabled="refreshingIwads"
+              @click="changeIwadsFolder(null)"
             >
-              Open IWAD Folder
+              Use default
+            </button>
+            <button
+              class="rounded bg-zinc-700 px-3 py-1.5 text-xs text-zinc-300 transition-colors hover:bg-zinc-600"
+              :disabled="refreshingIwads"
+              @click="browseIwads"
+            >
+              Select IWAD Folder
             </button>
             <button
               class="rounded bg-zinc-700 px-3 py-1.5 text-xs text-zinc-300 transition-colors hover:bg-zinc-600 disabled:opacity-50 disabled:cursor-not-allowed"
@@ -290,6 +324,8 @@ async function refreshIwads() {
             </button>
           </div>
         </div>
+        <p class="mt-2 break-all text-sm text-zinc-400" :title="iwadsDir()">{{ shortenPath(iwadsDir()) }}</p>
+        <p v-if="settings.iwadsPath" class="mt-1 text-xs text-zinc-400">The library’s IWAD folder supplies any missing games.</p>
         <p class="text-sm text-zinc-400 mt-2 flex flex-wrap gap-x-4 gap-y-1">
           <span v-for="iwad in requiredIwads" :key="iwad" class="whitespace-nowrap inline-flex items-center gap-1">
             <Check v-if="availableIwads.includes(iwad)" class="w-4 h-4 text-green-400" />
@@ -298,7 +334,7 @@ async function refreshIwads() {
           </span>
         </p>
         <p v-if="!hasAnyIwad" class="text-xs text-red-400 mt-2">
-          No IWADs found. Place WAD files in {{ shortenPath(settings.libraryPath) }}/iwads/.
+          No IWADs found. Select a folder containing your base game WADs.
         </p>
       </div>
 

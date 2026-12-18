@@ -1,7 +1,7 @@
 import { ref } from "vue";
 import { invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
-import { readDir, mkdir } from "@tauri-apps/plugin-fs";
+import { mkdir } from "@tauri-apps/plugin-fs";
 import { IWADS, type Iwad, type WadEntry } from "../lib/schema";
 import type { SkillLevel } from "../lib/statsSchema";
 import type { SessionLaunch } from "../lib/gameplayLogSchema";
@@ -23,7 +23,7 @@ interface SessionInfo {
 const isRunning = ref(false);
 const availableIwads = ref<Iwad[]>([]);
 const currentSession = ref<SessionInfo | null>(null);
-const iwadFilenames = new Map<Iwad, string>(); // e.g., "doom" -> "doom.wad"
+const iwadPaths = new Map<Iwad, string>();
 
 // The Rust side emits "gzdoom-exited" from the thread that wait()s on the
 // spawned engine process — no polling needed. Registered once, before the
@@ -61,31 +61,19 @@ export function useGZDoom() {
       console.warn("[detectIwads] No libraryPath set, skipping");
       return;
     }
-    const iwadsDir = lib.iwadsDir();
-    let entries: Awaited<ReturnType<typeof readDir>> = [];
-    try {
-      entries = await readDir(iwadsDir);
-      console.log("[detectIwads] Read", entries.length, "entries from", iwadsDir);
-    } catch (e) {
-      console.warn("[detectIwads] Failed to read:", iwadsDir, e);
-    }
-    iwadFilenames.clear();
+    const files = await lib.readIwadFiles();
+    iwadPaths.clear();
     availableIwads.value = IWADS.filter(iwad => {
-      const found = entries.find(e =>
-        e.name?.toUpperCase() === `${iwad.toUpperCase()}.WAD`
-      );
-      if (found?.name) {
-        iwadFilenames.set(iwad, found.name);
-        return true;
-      }
-      return false;
+      const path = files.get(`${iwad}.wad`);
+      if (!path) return false;
+      iwadPaths.set(iwad, path);
+      return true;
     });
     console.log("[detectIwads] Available IWADs:", availableIwads.value);
   }
 
   function iwadPath(iwad: Iwad): string | undefined {
-    const filename = iwadFilenames.get(iwad);
-    return filename ? lib.iwadFile(filename) : undefined;
+    return iwadPaths.get(iwad);
   }
 
   async function launch(

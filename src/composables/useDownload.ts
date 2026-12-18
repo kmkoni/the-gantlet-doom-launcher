@@ -39,7 +39,7 @@ async function validateDownload(path: string, filename: string): Promise<void> {
 
 export function useDownload() {
   const { loadLevelNames } = useLevelNames();
-  const { base, wadFile, iwadFile } = useLibrary();
+  const { base, wadFile, readIwadFiles } = useLibrary();
 
   /**
    * Extract game files (.wad/.pk3) from a ZIP archive into the library.
@@ -251,19 +251,20 @@ export function useDownload() {
   }
 
   /**
-   * Register official expansion WADs found in iwads/ (GOG import puts them
-   * there) as playable: each gets a synthetic download record whose
-   * externalPath points at the file, lighting up its catalog entry.
-   * Idempotent — existing records (including real downloads) are left alone.
+   * Register official expansions from either IWAD folder as playable.
+   * Existing downloads and available external files keep their records.
    * Returns the newly registered slugs.
    */
   async function registerOwnedExpansions(): Promise<string[]> {
     const registered: string[] = [];
+    const files = await readIwadFiles();
     for (const expansion of GOG_EXPANSIONS) {
-      if (expansion.slug in downloads.value.downloads) continue;
-      const path = iwadFile(expansion.file);
-      if (!(await exists(path))) continue;
-      const fileStat = await stat(path);
+      const path = files.get(expansion.file);
+      if (!path) continue;
+      const existing = getDownloadInfo(expansion.slug);
+      if (existing && (!existing.externalPath || await exists(existing.externalPath).catch(() => false))) continue;
+      const fileStat = await stat(path).catch(() => null);
+      if (!fileStat?.isFile) continue;
       downloads.value.downloads[expansion.slug] = {
         filename: expansion.file,
         wadFilename: expansion.file,

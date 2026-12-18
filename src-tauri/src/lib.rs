@@ -534,7 +534,12 @@ mod tests {
     use super::{selected_engine_path, validate_engine_path};
 
     #[test]
-    fn selects_the_bundled_dsda_engine_instead_of_its_launcher() {
+    fn accepts_standalone_dsda_and_resolves_the_launcher_to_its_bundled_engine() {
+        let standalone = std::path::Path::new("/opt/homebrew/bin/dsda-doom");
+        assert_eq!(
+            selected_engine_path(standalone.to_str().unwrap()).unwrap(),
+            standalone,
+        );
         let bundle = std::path::Path::new("/Applications/dsda-launcher.app");
         assert_eq!(
             selected_engine_path(bundle.to_str().unwrap()).unwrap(),

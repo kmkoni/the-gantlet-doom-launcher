@@ -25,7 +25,6 @@ import type { GameplayLog, SessionLaunch } from "./lib/gameplayLogSchema";
 import { getDoomedRating } from "./lib/doomedIndex";
 import { IWAD_LABELS, IWAD_METADATA } from "./lib/constants";
 import { getErrorMessage } from "./lib/errors";
-import { shortenPath } from "./lib/platform";
 import { ENGINE_NAMES, engineLaunchArgs, launchEngineChoices, type EngineChoice } from "./lib/doomEngines";
 import { loadDoomArtwork, type DoomArtwork } from "./lib/doomArtwork";
 
@@ -273,8 +272,7 @@ async function handlePlay(
   }
   if (preparingLaunch.value || pendingLaunch.value) return;
   if (!availableIwads.value.includes(wad.iwad)) {
-    const shortPath = shortenPath(settings.value.libraryPath);
-    errorMsg.value = `${wad.iwad.toUpperCase()}.WAD not found in ${shortPath}. This IWAD is required to run the mod.`;
+    errorMsg.value = `${wad.iwad.toUpperCase()}.WAD not found. In Settings, select an IWAD folder that contains it.`;
     return;
   }
   const replay = options?.replay;
