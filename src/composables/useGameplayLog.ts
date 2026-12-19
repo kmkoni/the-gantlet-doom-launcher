@@ -22,7 +22,7 @@ import {
 import { SKILL_FROM_NUMBER, type SkillLevel } from "../lib/statsSchema";
 import { parseSaveFile } from "../lib/saveParser";
 import { engineSaveDirectory } from "../lib/doomEngines";
-import { describeSessionSave, listSessionSaveFiles, sessionArchivePath, sessionSaveLoadArgs } from "../lib/sessionSaves";
+import { describeSessionSave, hasLegacySlotLabel, listSessionSaveFiles, sessionArchivePath, sessionSaveLoadArgs } from "../lib/sessionSaves";
 
 // Re-export for convenience
 export type { GameplayLog, GameEvent } from "../lib/gameplayLogSchema";
@@ -291,7 +291,16 @@ export function useGameplayLog() {
             // Version 1 defaulted to HMP when the launcher had no difficulty information.
             log.skill = reported ?? explicit ?? (log.skill === "HMP" && !log.demo ? null : log.skill);
           }
-          if (!log.saves && log.launch && log.wadSlug === slug) {
+          if (log.saves && log.launch?.engine === "dsda-doom" && log.wadSlug === slug) {
+            const startedAt = new Date(log.startedAt);
+            if (Number.isFinite(startedAt.getTime())) {
+              await Promise.all(log.saves.filter(save => save.archived && hasLegacySlotLabel(save)).map(async save => {
+                const directory = await sessionDirectory(sessionsDirPath, startedAt);
+                const path = await sessionArchivePath(directory, save);
+                save.label = await describeSessionSave(path, save.filename);
+              }));
+            }
+          } else if (!log.saves && log.launch && log.wadSlug === slug) {
             const directory = originalSaveDirectory(slug, log.launch);
             const key = `${log.launch.engine}:${directory}`;
             let files = saveFilesByDirectory.get(key);

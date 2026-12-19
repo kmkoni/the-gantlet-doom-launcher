@@ -30,13 +30,13 @@ Open **About** in the launcher for the build version, source code, issue tracker
 
 ### macOS
 
-The macOS build requires macOS 13 or later. Use the `aarch64` DMG for Apple Silicon, such as `gantlet_1.1.4_aarch64.dmg`, or the `x64` DMG for Intel. Open the disk image and drag **The Gantlet.app** into Applications. [GitHub Releases](https://github.com/kmkoni/the-gantlet-doom-launcher/releases) · [Building from source](#building-from-source)
+The macOS build requires macOS 13 or later. Use the `aarch64` DMG for Apple Silicon, such as `gantlet_1.1.5_aarch64.dmg`, or the `x64` DMG for Intel. Open the disk image and drag **The Gantlet.app** into Applications. [GitHub Releases](https://github.com/kmkoni/the-gantlet-doom-launcher/releases) · [Building from source](#building-from-source)
 
 If macOS blocks a downloaded build, see [Apple’s guidance for opening apps on your Mac](https://support.apple.com/en-us/102445).
 
 ### Windows
 
-Extract the Windows x64 ZIP, such as `gantlet_1.1.4_windows_x64.zip`, and run `gantlet.exe`. You can also run the standalone `gantlet.exe` from GitHub Releases. [GitHub Releases](https://github.com/kmkoni/the-gantlet-doom-launcher/releases) · [Building from source](#building-from-source)
+Extract the Windows x64 ZIP, such as `gantlet_1.1.5_windows_x64.zip`, and run `gantlet.exe`. You can also run the standalone `gantlet.exe` from GitHub Releases. [GitHub Releases](https://github.com/kmkoni/the-gantlet-doom-launcher/releases) · [Building from source](#building-from-source)
 
 ### Linux
 

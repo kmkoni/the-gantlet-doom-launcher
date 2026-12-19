@@ -1,5 +1,5 @@
 import { join } from "@tauri-apps/api/path";
-import { copyFile, lstat, mkdir, open, readDir } from "@tauri-apps/plugin-fs";
+import { copyFile, lstat, mkdir, readDir, readFile } from "@tauri-apps/plugin-fs";
 import type { Engine } from "./doomEngines";
 import { isNotFoundError } from "./errors";
 import { SessionSaveFilenameSchema, type SessionSave } from "./gameplayLogSchema";
@@ -21,6 +21,11 @@ export function sessionArchivePath(directory: string, save: SessionSave) {
   return join(directory, "saves", String(save.savedAt), save.filename);
 }
 
+export function hasLegacySlotLabel(save: SessionSave) {
+  const slot = dsdaSlot(save.filename);
+  return slot !== undefined && save.label === `Slot ${Number(slot) + 1}`;
+}
+
 export async function listSessionSaveFiles(directory: string, engine: Engine) {
   const entries = await readDir(directory);
   const files = await Promise.all(entries.filter(entry =>
@@ -37,23 +42,16 @@ export async function listSessionSaveFiles(directory: string, engine: Engine) {
 }
 
 export async function describeSessionSave(path: string, filename: string) {
-  const slot = dsdaSlot(filename);
-  if (slot === undefined) return (await parseSaveFile(path))?.title ?? filename;
+  if (dsdaSlot(filename) === undefined) return (await parseSaveFile(path))?.title ?? filename;
   // DSDA-Doom stores the save description in the first 24 bytes.
   try {
-    const file = await open(path, { read: true });
-    try {
-      const header = new Uint8Array(24);
-      const bytes = await file.read(header) ?? 0;
-      const title = new TextDecoder().decode(header.subarray(0, bytes)).split("\0")[0]?.trim();
-      if (title) return title;
-    } finally {
-      await file.close();
-    }
+    const data = await readFile(path);
+    const title = new TextDecoder().decode(data.subarray(0, 24)).split("\0")[0].trim();
+    if (title) return title;
   } catch (error) {
     console.warn("Could not read the DSDA-Doom save title:", error);
   }
-  return `Slot ${Number(slot) + 1}`;
+  return filename;
 }
 
 export async function trackSessionSaves(

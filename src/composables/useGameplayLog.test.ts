@@ -1,5 +1,5 @@
 import { beforeEach, expect, it, vi } from "vitest";
-import { copyFile, exists, lstat, open, readDir, readFile, readTextFile, remove, stat, writeTextFile } from "@tauri-apps/plugin-fs";
+import { copyFile, exists, lstat, readDir, readFile, readTextFile, remove, stat, writeTextFile } from "@tauri-apps/plugin-fs";
 import { strToU8, zipSync } from "fflate";
 import { useGameplayLog } from "./useGameplayLog";
 import type { GameplayLog, SessionLaunch } from "../lib/gameplayLogSchema";
@@ -10,7 +10,6 @@ vi.mock("@tauri-apps/plugin-fs", () => ({
   copyFile: vi.fn(),
   lstat: vi.fn(),
   mkdir: vi.fn(),
-  open: vi.fn(),
   readDir: vi.fn(),
   readFile: vi.fn(),
   readTextFile: vi.fn(),
@@ -185,13 +184,10 @@ it("archives successive versions of a DSDA-Doom slot and stages an older version
   vi.mocked(readDir).mockResolvedValue([filename, "old.zds"].map(name => ({
     name, isDirectory: false, isFile: true, isSymlink: false,
   })));
-  vi.mocked(open).mockResolvedValue({
-    read: async buffer => {
-      buffer.set(new TextEncoder().encode("MAP01"));
-      return 5;
-    },
-    close: async () => {},
-  } as Awaited<ReturnType<typeof open>>);
+  const encoder = new TextEncoder();
+  vi.mocked(readFile)
+    .mockResolvedValueOnce(encoder.encode("Before the bridge\0ignored padding and save data"))
+    .mockResolvedValueOnce(encoder.encode("After the bridge\0ignored padding and save data"));
 
   vi.useFakeTimers();
   let saves;
@@ -205,9 +201,10 @@ it("archives successive versions of a DSDA-Doom slot and stages an older version
     vi.useRealTimers();
   }
 
-  expect(saves).toEqual([firstSave, secondSave].map(savedAt => ({
-    filename, savedAt, label: "MAP01", archived: true,
-  })));
+  expect(saves).toEqual([
+    { filename, savedAt: firstSave, label: "Before the bridge", archived: true },
+    { filename, savedAt: secondSave, label: "After the bridge", archived: true },
+  ]);
   expect(vi.mocked(copyFile).mock.calls).toEqual([firstSave, secondSave].map(savedAt => [
     `${source}/${filename}`, `${directory}/saves/${savedAt}/${filename}`,
   ]));
@@ -223,4 +220,27 @@ it("archives successive versions of a DSDA-Doom slot and stages an older version
   );
   await expect(useGameplayLog().stageRecordedSave("sunlust", log, { ...saves[0], archived: false }, endedAt))
     .rejects.toThrow("overwritten");
+});
+
+it("recovers archived save names from stored slot labels when loading the Log tab", async () => {
+  const filename = "dsda-doom-savegame8.dsg";
+  const savedAt = startedAt.getTime() + 100;
+  const save = { filename, savedAt, label: "Slot 9", archived: true };
+  const log: GameplayLog = {
+    schemaVersion: 2, wadSlug: "sunlust", skill: "UV", launch, saves: [save],
+    startedAt: startedAt.toISOString(), endedAt: endedAt.toISOString(),
+    durationMs: endedAt.getTime() - startedAt.getTime(), events: [], rawLog: "",
+  };
+  vi.mocked(exists).mockResolvedValue(true);
+  vi.mocked(readDir).mockResolvedValue([
+    { name: "session.json", isDirectory: false, isFile: true, isSymlink: false },
+  ]);
+  vi.mocked(readTextFile).mockResolvedValue(JSON.stringify(log));
+  vi.mocked(readFile).mockResolvedValue(new TextEncoder().encode("Before the bridge\0ignored padding and save data"));
+
+  const [loaded] = await useGameplayLog().loadAllGameplayLogs("sunlust");
+  expect(loaded.saves).toEqual([{ ...save, label: "Before the bridge" }]);
+  expect(readFile).toHaveBeenCalledExactlyOnceWith(
+    `/library/sessions/sunlust/2026-12-19T19-35-23.840Z/saves/${savedAt}/${filename}`,
+  );
 });
