@@ -11,6 +11,7 @@ import DoomedRating from "./DoomedRating.vue";
 import WadLinks from "./WadLinks.vue";
 import { getWadLinks } from "../lib/wadLinks";
 import { resolveArtworkUrl } from "../lib/constants";
+import { getDoomedRating } from "../lib/doomedIndex";
 
 const { isDownloaded: checkDownloaded } = useDownload();
 const { getCachedPlaySummary } = useStats();
@@ -25,6 +26,7 @@ const TYPE_LABELS: Record<WadEntry["type"], string> = {
 
 const props = defineProps<{
   wad: WadEntry;
+  compact?: boolean;
 }>();
 
 const isDownloaded = computed(() => checkDownloaded(props.wad.slug));
@@ -78,14 +80,16 @@ watch(showStatsModal, async (isOpen) => {
 </script>
 
 <template>
-  <div class="doom-panel flex h-full flex-col overflow-hidden bg-zinc-800">
-    <!-- 16:9 aspect ratio thumbnail area -->
-    <div class="relative aspect-video overflow-hidden bg-zinc-900">
+  <div class="doom-panel flex h-full overflow-hidden bg-zinc-800" :class="{ 'flex-col': !compact }">
+    <div
+      class="relative overflow-hidden bg-zinc-900"
+      :class="compact ? 'min-h-14 w-14 shrink-0' : 'aspect-video'"
+    >
       <!-- Screenshot/thumbnail image -->
       <img
         v-if="thumbnailUrl"
         :src="thumbnailUrl"
-        :alt="wad.title"
+        :alt="compact ? '' : wad.title"
         class="absolute inset-0 w-full h-full object-cover"
         @error="failedThumbnail = true"
       />
@@ -95,46 +99,55 @@ watch(showStatsModal, async (isOpen) => {
         v-else
         class="doom-card-placeholder absolute inset-0 flex items-center justify-center px-4 text-center"
       >
-        <span class="text-xl text-red-200 font-bold leading-tight line-clamp-3">{{ wad.title }}</span>
+        <span v-if="!compact" class="text-xl text-red-200 font-bold leading-tight line-clamp-3">{{ wad.title }}</span>
       </div>
     </div>
 
-    <div class="flex flex-1 flex-col p-3">
-      <div class="flex flex-wrap items-start gap-x-2 gap-y-1">
-        <h3 class="min-w-0 truncate font-semibold text-zinc-100">{{ wad.title }}</h3>
-        <DoomedRating :slug="wad.slug" :title="wad.title" />
-      </div>
-      <p class="truncate text-sm text-zinc-400">{{ wad.authors.map(a => a.name).join(", ") }} • {{ wad.year }} • {{ TYPE_LABELS[wad.type] }}</p>
+    <div
+      class="flex min-w-0 flex-1"
+      :class="compact ? 'items-center justify-between gap-2 p-2.5' : 'flex-col p-3'"
+    >
+      <div class="min-w-0">
+        <div class="flex flex-wrap items-start gap-x-2 gap-y-1">
+          <h3
+            class="min-w-0 font-semibold text-zinc-100"
+            :class="compact ? 'break-words text-sm' : 'truncate'"
+          >{{ wad.title }}</h3>
+          <DoomedRating v-if="!compact || getDoomedRating(wad.slug)" :slug="wad.slug" :title="wad.title" />
+        </div>
+        <p v-if="compact" class="text-xs text-zinc-400">{{ wad.year }}</p>
+        <p v-else class="truncate text-sm text-zinc-400">{{ wad.authors.map(a => a.name).join(", ") }} • {{ wad.year }} • {{ TYPE_LABELS[wad.type] }}</p>
 
-      <!-- Save/Progress info (clickable to show details) -->
-      <button
-        v-if="saveInfo && saveInfo.levels.length > 0"
-        class="mt-1 w-full text-left"
-        @click="showStatsModal = true"
-      >
-        <!-- Progress bar when total level count is known -->
-        <template v-if="totalLevels">
-          <div class="flex items-center gap-2">
-            <div class="flex-1 h-1.5 rounded-full bg-zinc-700 overflow-hidden">
-              <div
-                class="h-full rounded-full transition-all duration-300 bg-red-500"
-                :style="{ width: `${completionPercent}%` }"
-              />
+        <!-- Save/Progress info (clickable to show details) -->
+        <button
+          v-if="saveInfo && saveInfo.levels.length > 0"
+          class="mt-1 w-full text-left"
+          @click="showStatsModal = true"
+        >
+          <!-- Progress bar when total level count is known -->
+          <template v-if="totalLevels">
+            <div class="flex items-center gap-2">
+              <div class="flex-1 h-1.5 rounded-full bg-zinc-700 overflow-hidden">
+                <div
+                  class="h-full rounded-full transition-all duration-300 bg-red-500"
+                  :style="{ width: `${completionPercent}%` }"
+                />
+              </div>
+              <span class="text-xs text-zinc-400 tabular-nums shrink-0">{{ saveInfo.mapsPlayed }}/{{ totalLevels }}</span>
             </div>
-            <span class="text-xs text-zinc-400 tabular-nums shrink-0">{{ saveInfo.mapsPlayed }}/{{ totalLevels }}</span>
-          </div>
-        </template>
-        <!-- Fallback text when total unknown -->
-        <template v-else>
-          <span class="text-xs text-zinc-500 hover:text-zinc-300 transition-colors">
-            {{ saveInfo.mapsPlayed }} maps played • {{ saveInfo.sessionCount }} sessions
-          </span>
-        </template>
-      </button>
+          </template>
+          <!-- Fallback text when total unknown -->
+          <template v-else>
+            <span class="text-xs text-zinc-500 hover:text-zinc-300 transition-colors">
+              {{ saveInfo.mapsPlayed }} maps played • {{ saveInfo.sessionCount }} sessions
+            </span>
+          </template>
+        </button>
+      </div>
 
       <!-- Bottom-anchored badge/links + actions: keeps the play button aligned
            across cards regardless of how much content sits above -->
-      <div class="mt-auto">
+      <div :class="compact ? 'shrink-0' : 'mt-auto'">
         <div
           v-if="wad._source === 'custom' || hasLinks"
           class="flex flex-nowrap items-center gap-1"
@@ -147,10 +160,11 @@ watch(showStatsModal, async (isOpen) => {
           <WadLinks :wad="wad" />
         </div>
 
-        <div class="mt-3 flex gap-2">
+        <div class="flex gap-2" :class="compact ? 'whitespace-nowrap' : 'mt-3'">
           <DownloadPlayButton
             class="flex-1"
             :wad="wad"
+            :context="compact ? wad.title : undefined"
             play-label="Play"
             download-label="▶ Download & Play"
             @play="emit('play', wad)"

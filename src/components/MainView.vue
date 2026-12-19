@@ -91,6 +91,9 @@ const filteredWads = computed(() => {
   });
 });
 
+const baseGames = computed(() => filteredWads.value.filter(wad => wad.type === "iwad"));
+const libraryGames = computed(() => filteredWads.value.filter(wad => wad.type !== "iwad"));
+
 // When search has no results in collection, count matches in Explore
 const exploreMatchCount = computed(() => {
   if (!searchQuery.value || filteredWads.value.length > 0) return 0;
@@ -146,20 +149,38 @@ const exploreMatchCount = computed(() => {
         </button>
       </div>
 
-      <div v-else class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-        <WadCard
-          v-for="wad in filteredWads"
-          :key="wad.slug"
-          :wad="wad"
-          @play="(w: WadEntry, args?: string[]) => emit('play', w, args)"
-          @delete="emit('delete', $event)"
-          @edit="emit('edit', $event)"
-        />
-        <AddCustomTile
-          v-if="!searchQuery"
-          label="Add custom WAD"
-          @click="emit('addCustom', 'megawad')"
-        />
+      <div v-else class="space-y-7">
+        <section v-if="baseGames.length" aria-labelledby="play-base-games">
+          <h2 id="play-base-games" class="doom-wordmark mb-3 text-base">Base Games</h2>
+          <div class="grid gap-2.5 md:grid-cols-2 xl:grid-cols-3">
+            <WadCard
+              v-for="wad in baseGames"
+              :key="wad.slug"
+              :wad="wad"
+              compact
+              @play="(w: WadEntry, args?: string[]) => emit('play', w, args)"
+            />
+          </div>
+        </section>
+
+        <section v-if="libraryGames.length || !searchQuery" aria-labelledby="play-library-games">
+          <h2 id="play-library-games" class="doom-wordmark mb-3 text-base">Downloaded &amp; Imported Games</h2>
+          <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            <WadCard
+              v-for="wad in libraryGames"
+              :key="wad.slug"
+              :wad="wad"
+              @play="(w: WadEntry, args?: string[]) => emit('play', w, args)"
+              @delete="emit('delete', $event)"
+              @edit="emit('edit', $event)"
+            />
+            <AddCustomTile
+              v-if="!searchQuery"
+              label="Add custom WAD"
+              @click="emit('addCustom', 'megawad')"
+            />
+          </div>
+        </section>
       </div>
     </template>
   </div>

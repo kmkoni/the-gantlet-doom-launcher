@@ -1,6 +1,6 @@
 [package]
 name = "gantlet"
-version = "1.0.0"
+version = "1.0.1"
 description = "The Gantlet - browse, preview, and launch Doom WADs"
 authors = ["Piotr Migdał"]
 repository = "https://github.com/kmkoni/the-gantlet-doom-launcher"
