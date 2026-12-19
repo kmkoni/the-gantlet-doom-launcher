@@ -9,6 +9,7 @@ A desktop launcher for classic Doom WADs and mods. Browse community releases, do
 ## Features
 
 - Browse by mood, type, and difficulty in **Explore**, or browse award-winning WADs by year in **Cacowards**.
+- Browse Doomworld’s live archive in **idgames**. WAD and PK3 downloads from its mirrors appear in your **Play** collection.
 - Browse and launch individual ranked maps from the **DOOMED Index** tab.
 - Keep multiple source ports configured and choose a compatible engine when you press **Play**.
 - Import your own WADs and manage gameplay mods from their cards in **Explore** and **Cacowards**.
@@ -141,3 +142,8 @@ Piotr Migdał created the original Rusted Doom Launcher. This fork builds on his
 ## License
 
 MIT
+
+
+
+
+The software is provided 'as is' and without warranties of any kind, either express or implied. The developer assumes no responsibility for damages arising from the use or failure to use the software.

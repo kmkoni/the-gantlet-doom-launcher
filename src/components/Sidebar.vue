@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { Gamepad2, Compass, Trophy, Crosshair, ScrollText, Settings2, Info } from "@lucide/vue";
+import { Gamepad2, Compass, Archive, Trophy, Crosshair, ScrollText, Settings2, Info } from "@lucide/vue";
 
-export type View = "main" | "explore" | "cacowards" | "doomed-index" | "logs" | "settings" | "about" | "addCustom";
+export type View = "main" | "explore" | "idgames" | "cacowards" | "doomed-index" | "logs" | "settings" | "about" | "addCustom";
 
 defineProps<{
   activeView: View;
@@ -14,6 +14,7 @@ const emit = defineEmits<{
 const topNav: { view: View; icon: typeof Gamepad2; label: string }[] = [
   { view: "main", icon: Gamepad2, label: "Play" },
   { view: "explore", icon: Compass, label: "Explore" },
+  { view: "idgames", icon: Archive, label: "idgames" },
   { view: "cacowards", icon: Trophy, label: "Cacowards" },
   { view: "doomed-index", icon: Crosshair, label: "DOOMED Index" },
   { view: "logs", icon: ScrollText, label: "Logs" },

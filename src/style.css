@@ -121,16 +121,13 @@ body {
   text-shadow: 0 1px 2px #000, 0 0 5px #000c;
 }
 
-.doom-nav-button:hover {
+.doom-nav-button:not([aria-current]):hover {
   background: #41473a;
   color: #f3edc9;
 }
 
 .doom-nav-button[aria-current] {
-  border-color: #946051 #392b20 #261814 #ee5845;
   color: #ffe29d;
-  background: linear-gradient(165deg, #65352c, #32221e);
-  box-shadow: inset 2px 0 #ec4938, inset 0 -2px #120d0a;
 }
 
 .doom-content {

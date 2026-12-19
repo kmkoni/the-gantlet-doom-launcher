@@ -1,6 +1,6 @@
 [package]
 name = "gantlet"
-version = "1.0.1"
+version = "1.1.0"
 description = "The Gantlet - browse, preview, and launch Doom WADs"
 authors = ["Piotr Migdał"]
 repository = "https://github.com/kmkoni/the-gantlet-doom-launcher"
@@ -19,7 +19,7 @@ tauri-build = { version = "2", features = [] }
 # version tauri's tree allows. After any `cargo update`, re-pin with:
 #   cargo update -p time --precise 0.3.47
 # and drop this note once cookie/time resolve the conflict upstream.
-tauri = { version = "2", features = ["devtools"] }
+tauri = { version = "2", features = ["devtools", "unstable"] }
 tauri-plugin-fs = "2"
 tauri-plugin-shell = "2"
 tauri-plugin-dialog = "2"

@@ -7,6 +7,7 @@ use tauri::{Emitter, Manager, State};
 
 mod app_paths;
 pub mod game_archives;
+mod idgames;
 pub mod launcher_downloads;
 
 #[tauri::command]
@@ -48,8 +49,16 @@ async fn write_launcher_downloads(
 /// frontend computes from the library root.
 #[tauri::command]
 async fn import_custom_wad(source_path: String, target_path: String) -> Result<u64, String> {
-    std::fs::copy(&source_path, &target_path)
-        .map_err(|e| format!("Failed to copy {} -> {}: {}", source_path, target_path, e))
+    let mut source = std::fs::File::open(&source_path)
+        .map_err(|err| format!("Failed to read {source_path}: {err}"))?;
+    let mut target = std::fs::File::create_new(&target_path)
+        .map_err(|err| format!("Failed to create {target_path}: {err}"))?;
+    let result = std::io::copy(&mut source, &mut target);
+    drop(target);
+    result.map_err(|err| {
+        let _ = std::fs::remove_file(&target_path);
+        format!("Failed to copy {source_path} to {target_path}: {err}")
+    })
 }
 
 /// Read a byte range from a file. Bypasses fs:scope so the custom-WAD
@@ -615,6 +624,9 @@ pub fn run() {
             extract_zip_entry_to_temp,
             list_zip_entries,
             read_zip_entry,
+            idgames::set_idgames_browser,
+            idgames::navigate_idgames_browser,
+            idgames::create_import_temp_dir,
             cleanup_temp_dir
         ]);
 
@@ -624,7 +636,7 @@ pub fn run() {
         use objc2_foundation::NSString;
 
         let window = webview.window();
-        if window.label() != "main" || payload.event() != tauri::webview::PageLoadEvent::Finished {
+        if webview.label() != "main" || payload.event() != tauri::webview::PageLoadEvent::Finished {
             return;
         }
         let handle = window.clone();

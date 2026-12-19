@@ -63,6 +63,8 @@ export const WadEntrySchema = z.object({
   extraArgs: z.array(z.string()).default([]),
   _schemaVersion: z.literal(1),
   _source: z.enum(["manual", "idgames-scraper", "cacowards-scraper", "custom"]),
+  idgamesId: z.number().int().positive().optional(),
+  idgamesPath: z.string().min(1).optional(),
 });
 
 export type WadEntry = z.infer<typeof WadEntrySchema>;

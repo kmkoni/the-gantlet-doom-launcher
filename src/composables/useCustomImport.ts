@@ -1,5 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
-import { stat, exists } from "@tauri-apps/plugin-fs";
+import { stat, exists, remove } from "@tauri-apps/plugin-fs";
 import { WadEntrySchema, type WadEntry, type Iwad } from "../lib/schema";
 import { useLibrary } from "./useLibrary";
 import { useDownload } from "./useDownload";
@@ -64,8 +64,12 @@ function titlepicToDataUrl(titlepic: Titlepic | null): string {
  */
 export async function discardPickedZip(zip: PickedZip | null): Promise<void> {
   if (!zip) return;
+  await discardImportTempDir(dirnameOf(zip.tempPath));
+}
+
+export async function discardImportTempDir(path: string): Promise<void> {
   try {
-    await invoke("cleanup_temp_dir", { path: dirnameOf(zip.tempPath) });
+    await invoke("cleanup_temp_dir", { path });
   } catch (e) {
     console.warn("[useCustomImport] temp cleanup failed:", e);
   }
@@ -73,7 +77,7 @@ export async function discardPickedZip(zip: PickedZip | null): Promise<void> {
 
 export function useCustomImport() {
   const { base, wadFile } = useLibrary();
-  const { registerSyntheticDownload } = useDownload();
+  const { registerSyntheticDownload, deleteWad } = useDownload();
   const { customWads, addCustomWad, updateCustomWad } = useCustomWads();
 
   /**
@@ -90,70 +94,75 @@ export function useCustomImport() {
     let pickedZip: PickedZip | null = null;
     let zipSidecarText = "";
 
-    if (sourceExt === "zip") {
-      const entries = await invoke<ZipEntryInfo[]>("list_zip_entries", { zipPath: picked });
-      const gameFiles = findGameFileEntries(entries);  // throws if none
-      const { primary } = selectPrimaryGameFile(gameFiles);
-      innerName = primary.name;
-      innerPath = await invoke<string>("extract_zip_entry_to_temp", {
-        zipPath: picked,
-        entryPath: primary.path,
-      });
-      pickedZip = { innerName, tempPath: innerPath, size: primary.size };
-
-      // Read any .txt carrying idgames-template fields (Title:/Authors:).
-      // We scan all entries since "Beautiful Doom" style PK3s nest the .txt
-      // inside a single folder.
-      for (const entry of entries) {
-        if (!entry.path.toLowerCase().endsWith(".txt")) continue;
-        const buf = await invoke<ArrayBuffer>("read_zip_entry", {
+    try {
+      if (sourceExt === "zip") {
+        const entries = await invoke<ZipEntryInfo[]>("list_zip_entries", { zipPath: picked });
+        const gameFiles = findGameFileEntries(entries);  // throws if none
+        const { primary } = selectPrimaryGameFile(gameFiles);
+        innerName = primary.name;
+        innerPath = await invoke<string>("extract_zip_entry_to_temp", {
           zipPath: picked,
-          entryPath: entry.path,
+          entryPath: primary.path,
         });
-        const text = new TextDecoder().decode(new Uint8Array(buf));
-        if (/^\s*Title\s*:/im.test(text) || /^\s*Authors?\s*:/im.test(text)) {
-          zipSidecarText = text;
-          break;
+        pickedZip = { innerName, tempPath: innerPath, size: primary.size };
+
+        // Read any .txt carrying idgames-template fields (Title:/Authors:).
+        // We scan all entries since "Beautiful Doom" style PK3s nest the .txt
+        // inside a single folder.
+        for (const entry of entries) {
+          if (!entry.path.toLowerCase().endsWith(".txt")) continue;
+          const buf = await invoke<ArrayBuffer>("read_zip_entry", {
+            zipPath: picked,
+            entryPath: entry.path,
+          });
+          const text = new TextDecoder().decode(new Uint8Array(buf));
+          if (/^\s*Title\s*:/im.test(text) || /^\s*Authors?\s*:/im.test(text)) {
+            zipSidecarText = text;
+            break;
+          }
         }
       }
-    }
 
-    const inspection = await inspectGameFile(innerName, innerPath);
-    if (inspection.isIwad) {
-      throw new Error("This file is an IWAD (base game). Base games are managed in Settings, not added as custom mods.");
-    }
-
-    // Idgames-format metadata sources, in priority order:
-    //   1. .txt at the root of the picked .zip (richest, 100% on idgames bundles)
-    //   2. sibling .txt next to a bare .wad/.pk3 (when user kept the .txt after extracting)
-    //   3. .txt at root of a .pk3 (Beautiful Doom etc.)
-    //   The inspector already covers (3) inside inspection.author/inspection.year.
-    let title = "";
-    let author = inspection.author;
-    let year = inspection.year;
-
-    if (zipSidecarText) {
-      const parsed = parseInfoText(zipSidecarText);
-      if (parsed.author) author = parsed.author;
-      if (parsed.year) year = parsed.year;
-      if (parsed.title) title = parsed.title;
-    } else if (sourceExt !== "zip") {
-      try {
-        const sibling = await invoke<string>("read_sibling_text", { sourcePath: picked });
-        if (sibling) {
-          const parsed = parseInfoText(sibling);
-          if (!author && parsed.author) author = parsed.author;
-          if (!year && parsed.year) year = parsed.year;
-          if (parsed.title) title = parsed.title;
-        }
-      } catch (e) {
-        console.warn("[useCustomImport] sibling .txt scan failed:", e);
+      const inspection = await inspectGameFile(innerName, innerPath);
+      if (inspection.isIwad) {
+        throw new Error("This file is an IWAD (base game). Base games are managed in Settings, not added as custom mods.");
       }
+
+      // Idgames-format metadata sources, in priority order:
+      //   1. .txt at the root of the picked .zip (richest, 100% on idgames bundles)
+      //   2. sibling .txt next to a bare .wad/.pk3 (when user kept the .txt after extracting)
+      //   3. .txt at root of a .pk3 (Beautiful Doom etc.)
+      //   The inspector already covers (3) inside inspection.author/inspection.year.
+      let title = "";
+      let author = inspection.author;
+      let year = inspection.year;
+
+      if (zipSidecarText) {
+        const parsed = parseInfoText(zipSidecarText);
+        if (parsed.author) author = parsed.author;
+        if (parsed.year) year = parsed.year;
+        if (parsed.title) title = parsed.title;
+      } else if (sourceExt !== "zip") {
+        try {
+          const sibling = await invoke<string>("read_sibling_text", { sourcePath: picked });
+          if (sibling) {
+            const parsed = parseInfoText(sibling);
+            if (!author && parsed.author) author = parsed.author;
+            if (!year && parsed.year) year = parsed.year;
+            if (parsed.title) title = parsed.title;
+          }
+        } catch (e) {
+          console.warn("[useCustomImport] sibling .txt scan failed:", e);
+        }
+      }
+
+      if (!title) title = inspection.firstMapTitle || stripExtension(innerName);
+
+      return { pickedZip, inspection, title, author, year };
+    } catch (error) {
+      await discardPickedZip(pickedZip);
+      throw error;
     }
-
-    if (!title) title = inspection.firstMapTitle || stripExtension(innerName);
-
-    return { pickedZip, inspection, title, author, year };
   }
 
   /**
@@ -174,68 +183,27 @@ export function useCustomImport() {
     copyToLibrary: boolean;
     fields: CustomEntryFields;
     titlepic: Titlepic | null;
+    archivePath?: string;
   }): Promise<WadEntry> {
-    const { sourcePath, pickedZip, copyToLibrary, fields, titlepic } = opts;
+    const { sourcePath, pickedZip, copyToLibrary, fields, titlepic, archivePath } = opts;
 
     const libraryRoot = base();
     if (!libraryRoot) {
       throw new Error("Library path is not set. Configure it in Settings first.");
     }
 
-    const sourceFilename = pickedZip ? pickedZip.innerName : basenameOf(sourcePath);
-    const targetPath = wadFile(sourceFilename);
-    const sourceIsTarget = !pickedZip && sourcePath === targetPath;
-
-    let actualSize: number;
-    let externalPath = "";
-    let externalFilename = "";
-
-    if (!copyToLibrary) {
-      // External reference: pick the path GZDoom will actually launch with.
-      // For a .zip pick we point at the zip itself (no inner extraction);
-      // for a bare .wad/.pk3 we point at it directly.
-      externalPath = sourcePath;
-      externalFilename = basenameOf(sourcePath);
-      // If the picked file can't even be stat'ed, the in-place reference is
-      // already broken — fail now, not at launch time.
-      let st;
-      try {
-        st = await stat(sourcePath);
-      } catch (e) {
-        throw new Error(`Can't read the picked file at ${sourcePath}: ${e}`);
-      }
-      actualSize = st.size;
-    } else if (pickedZip) {
-      if (!sourceIsTarget && await exists(targetPath)) {
-        throw new Error(`A file named "${sourceFilename}" already exists in the library. Rename it or remove it before importing.`);
-      }
-      actualSize = await invoke<number>("import_custom_wad", {
-        sourcePath: pickedZip.tempPath,
-        targetPath,
-      });
-    } else if (sourceIsTarget) {
-      const st = await stat(targetPath);
-      actualSize = st.size;
-    } else {
-      if (await exists(targetPath)) {
-        throw new Error(`A file named "${sourceFilename}" already exists in the library. Rename it or remove it before importing.`);
-      }
-      actualSize = await invoke<number>("import_custom_wad", {
-        sourcePath,
-        targetPath,
-      });
-    }
-
-    const baseSlug = kebab(fields.title.trim());
+    const titleSlug = kebab(fields.title.trim());
+    const baseSlug = archivePath ? `idgames-${titleSlug || "wad"}` : titleSlug;
     if (baseSlug.length === 0) throw new Error("Title must contain at least one letter or number.");
-    const slug = makeUniqueSlug(baseSlug, new Set(customWads.value.map(w => w.slug)));
+    const existing = archivePath ? customWads.value.find(wad => wad.idgamesPath === archivePath) : undefined;
+    const slug = existing?.slug ?? makeUniqueSlug(baseSlug, new Set(customWads.value.map(w => w.slug)));
 
     const entry = validateEntry({
       slug,
       title: fields.title.trim(),
-      authors: [{ name: fields.author.trim() || "User import" }],
+      authors: [{ name: fields.author.trim() || (archivePath ? "Unknown author" : "User import") }],
       year: fields.year,
-      description: "User-imported mod.",
+      description: archivePath ? "Downloaded from idgames." : "User-imported mod.",
       iwad: fields.iwad,
       type: fields.type,
       sourcePort: "gzdoom",
@@ -252,16 +220,44 @@ export function useCustomImport() {
       extraArgs: fields.extraArgs,
       _schemaVersion: 1,
       _source: "custom",
+      idgamesPath: archivePath,
     }, "imported entry");
 
-    const recordedFilename = externalFilename || sourceFilename;
-    await registerSyntheticDownload(slug, {
-      filename: recordedFilename,
-      wadFilename: recordedFilename,
-      size: actualSize,
-      externalPath,
-    });
-    await addCustomWad(entry);
+    const sourceFilename = pickedZip?.innerName ?? basenameOf(sourcePath);
+    const extension = sourceFilename.split(".").pop()?.toLowerCase();
+    const filename = !copyToLibrary ? basenameOf(sourcePath)
+      : archivePath ? `${slug}.${extension}` : sourceFilename;
+    const targetPath = wadFile(filename);
+    const needsCopy = copyToLibrary && (!!pickedZip || sourcePath !== targetPath);
+
+    if (needsCopy && await exists(targetPath)) {
+      throw new Error(`A file named "${filename}" already exists in the library. Rename it or remove it before importing.`);
+    }
+
+    const actualSize = needsCopy
+      ? await invoke<number>("import_custom_wad", { sourcePath: pickedZip?.tempPath ?? sourcePath, targetPath })
+      : (await stat(sourcePath)).size;
+
+    let registered = false;
+    try {
+      await registerSyntheticDownload(slug, {
+        filename,
+        wadFilename: filename,
+        size: actualSize,
+        externalPath: copyToLibrary ? "" : sourcePath,
+      });
+      registered = true;
+      if (existing) await updateCustomWad(entry);
+      else await addCustomWad(entry);
+    } catch (error) {
+      try {
+        if (registered) await deleteWad(slug, { keepFiles: !needsCopy });
+        else if (needsCopy) await remove(targetPath);
+      } catch (cleanupError) {
+        console.warn("[useCustomImport] Import rollback failed:", cleanupError);
+      }
+      throw error;
+    }
 
     // The pick-time temp extraction has served its purpose in every mode
     // (copied to the library, or bypassed by an external reference).

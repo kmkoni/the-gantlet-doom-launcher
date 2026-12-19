@@ -232,10 +232,17 @@ pub fn cleanup_temp_dir(path: &str) -> Result<(), String> {
 /// Used at pick time in the custom-mod importer so inspection and the
 /// eventual copy into the library work from a real, seekable file.
 pub fn extract_zip_entry_to_temp(zip_path: &str, entry_path: &str) -> Result<String, String> {
+    let name = basename(entry_path);
+    if matches!(name, "" | "." | "..") || name.contains(':') {
+        return Err(format!("Invalid archive entry name: {entry_path}"));
+    }
     let dir = create_temp_dir()?;
-    let dest = dir.join(basename(entry_path));
+    let dest = dir.join(name);
     let dest_str = dest.to_string_lossy().to_string();
-    extract_zip_entry(zip_path, entry_path, &dest_str)?;
+    if let Err(error) = extract_zip_entry(zip_path, entry_path, &dest_str) {
+        let _ = cleanup_temp_dir(&dir.to_string_lossy());
+        return Err(error);
+    }
     Ok(dest_str)
 }
 

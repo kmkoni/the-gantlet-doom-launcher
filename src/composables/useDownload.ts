@@ -21,11 +21,12 @@ export interface DownloadProgress {
 const downloading = ref<Set<string>>(new Set());
 const installing = ref<Set<string>>(new Set());
 const downloadProgress = ref<Record<string, DownloadProgress>>({});
+let pendingSave = Promise.resolve();
 
 // tauri-plugin-upload sends no User-Agent by default, and some hosts reject
 // UA-less requests outright: the youfailit.net idgames mirror (most catalog
 // downloads) answers them with "429 Too Many Requests" on the very first try.
-const DOWNLOAD_HEADERS = new Map([
+export const DOWNLOAD_HEADERS = new Map([
   ["User-Agent", `Gantlet (+${PROJECT_REPOSITORY})`],
 ]);
 
@@ -72,7 +73,11 @@ export function useDownload() {
   }
 
   async function saveState() {
-    await invoke("write_launcher_downloads", { libraryPath: base(), state: downloads.value });
+    const libraryPath = base();
+    const write = pendingSave.catch(() => {}).then(() =>
+      invoke<void>("write_launcher_downloads", { libraryPath, state: downloads.value }));
+    pendingSave = write;
+    await write;
   }
 
   function isDownloaded(slug: string): boolean {
@@ -222,12 +227,12 @@ export function useDownload() {
     return { wadPath: await downloadWad(wad), depPaths };
   }
 
-  async function deleteWad(slug: string) {
+  async function deleteWad(slug: string, { keepFiles = false } = {}) {
     const info = downloads.value.downloads[slug];
     if (!info) return;
     // External-reference imports never had a library copy — only drop the
     // bookkeeping record and leave the file the user picked alone.
-    if (info.externalPath) {
+    if (info.externalPath || keepFiles) {
       delete downloads.value.downloads[slug];
       await saveState();
       return;
@@ -289,6 +294,7 @@ export function useDownload() {
     slug: string,
     info: { filename: string; wadFilename: string; size: number; externalPath?: string }
   ) {
+    const previous = getDownloadInfo(slug);
     downloads.value.downloads[slug] = {
       filename: info.filename,
       wadFilename: info.wadFilename,
@@ -296,7 +302,13 @@ export function useDownload() {
       size: info.size,
       externalPath: info.externalPath ?? "",
     };
-    await saveState();
+    try {
+      await saveState();
+    } catch (error) {
+      if (previous) downloads.value.downloads[slug] = previous;
+      else delete downloads.value.downloads[slug];
+      throw error;
+    }
     await loadLevelNames(slug);
   }
 

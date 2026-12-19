@@ -4,7 +4,7 @@
     {
       "identifier": "mod-manager-files",
       "description": "Permissions for mod manager files and downloads",
-      "windows": ["main"],
+      "webviews": ["main"],
       "permissions": [
         "core:default",
         "mcp-bridge:default",
@@ -19,7 +19,7 @@
     {
       "identifier": "doom-engines",
       "description": "Permissions for Doom engine executables",
-      "windows": ["main"],
+      "webviews": ["main"],
       "permissions": [
         "core:default",
         "fs:allow-exists",

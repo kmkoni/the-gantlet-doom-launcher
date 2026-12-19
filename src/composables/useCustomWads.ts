@@ -11,6 +11,7 @@ interface CustomWadsFile {
 // Singleton state - shared across all callers (mirrors useDownload's pattern).
 const customWads = ref<WadEntry[]>([]);
 const loaded = ref(false);
+let pendingSave = Promise.resolve();
 
 export function useCustomWads() {
   const { base } = useLibrary();
@@ -31,24 +32,28 @@ export function useCustomWads() {
     loaded.value = true;
   }
 
-  async function saveState() {
-    const file: CustomWadsFile = { version: 1, entries: customWads.value };
-    await invoke("write_custom_wads", { libraryPath: base(), state: file });
+  async function saveEntries(update: (entries: WadEntry[]) => WadEntry[]) {
+    const libraryPath = base();
+    const write = pendingSave.catch(() => {}).then(async () => {
+      const entries = update(customWads.value);
+      const file: CustomWadsFile = { version: 1, entries };
+      await invoke("write_custom_wads", { libraryPath, state: file });
+      customWads.value = entries;
+    });
+    pendingSave = write;
+    await write;
   }
 
   async function addCustomWad(entry: WadEntry) {
-    customWads.value = [...customWads.value, entry];
-    await saveState();
+    await saveEntries(entries => [...entries, entry]);
   }
 
   async function updateCustomWad(entry: WadEntry) {
-    customWads.value = customWads.value.map(w => w.slug === entry.slug ? entry : w);
-    await saveState();
+    await saveEntries(entries => entries.map(w => w.slug === entry.slug ? entry : w));
   }
 
   async function removeCustomWad(slug: string) {
-    customWads.value = customWads.value.filter(w => w.slug !== slug);
-    await saveState();
+    await saveEntries(entries => entries.filter(w => w.slug !== slug));
   }
 
   function hasSlug(slug: string): boolean {

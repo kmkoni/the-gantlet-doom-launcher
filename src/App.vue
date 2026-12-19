@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { computed, ref, onMounted, watch, useTemplateRef } from "vue";
-import { confirm } from "@tauri-apps/plugin-dialog";
+import { confirm, open } from "@tauri-apps/plugin-dialog";
+import { stat } from "@tauri-apps/plugin-fs";
 import Sidebar, { type View } from "./components/Sidebar.vue";
 import MainView from "./components/MainView.vue";
 import ExploreView from "./components/ExploreView.vue";
+import IdgamesView from "./components/IdgamesView.vue";
 import CacowardsView from "./components/CacowardsView.vue";
 import DoomedIndexView from "./components/DoomedIndexView.vue";
 import GameplayLogView from "./components/GameplayLogView.vue";
@@ -25,6 +27,7 @@ import type { GameplayLog, SessionLaunch } from "./lib/gameplayLogSchema";
 import { getDoomedRating } from "./lib/doomedIndex";
 import { IWAD_LABELS, IWAD_METADATA } from "./lib/constants";
 import { getErrorMessage } from "./lib/errors";
+import { basenameOf } from "./lib/platform";
 import { ENGINE_NAMES, engineLaunchArgs, launchEngineChoices, type EngineChoice } from "./lib/doomEngines";
 import { loadDoomArtwork, type DoomArtwork } from "./lib/doomArtwork";
 
@@ -86,7 +89,8 @@ const logEntries = computed(() => [...wads.value, ...IWADS.map(synthIwadEntry)])
 // Official expansions without download URLs appear once their WAD is available locally.
 const obtainable = (w: WadEntry) => w.downloads.length > 0 || isDownloaded(w.slug);
 const playableEntries = computed<WadEntry[]>(() =>
-  [...iwadEntries.value, ...wads.value.filter(w => w.type !== "gameplay-mod" && w.type !== "resource-pack" && obtainable(w))]
+  [...iwadEntries.value, ...wads.value.filter(w =>
+    (w.type !== "gameplay-mod" || w.idgamesPath || w.idgamesId !== undefined) && w.type !== "resource-pack" && obtainable(w))]
 );
 const exploreEntries = computed<WadEntry[]>(() => wads.value.filter(w => w.type !== "resource-pack" && obtainable(w)));
 const doomedEntries = computed(() => [
@@ -106,9 +110,12 @@ const engineDialog = useTemplateRef<HTMLDialogElement>("engineDialog");
 const pendingLaunch = ref<{
   title: string;
   choices: EngineChoice[];
-  start: (choice: EngineChoice) => Promise<void>;
+  additionalWads: string[];
+  start: (choice: EngineChoice, additionalWads: string[]) => Promise<void>;
 } | null>(null);
 const preparingLaunch = ref(false);
+const pickingLaunchWads = ref(false);
+const launchPickerError = ref("");
 
 watch(activeView, () => contentArea.value?.scrollTo(0, 0), { flush: "post" });
 watch(errorMsg, message => {
@@ -127,8 +134,32 @@ function navigate(view: View, query = "") {
 
 function chooseEngine(choice: EngineChoice) {
   const pending = pendingLaunch.value;
+  if (!pending || pickingLaunchWads.value) return;
   pendingLaunch.value = null;
-  if (pending) void pending.start(choice);
+  void pending.start(choice, pending.additionalWads);
+}
+
+async function pickLaunchWads() {
+  const pending = pendingLaunch.value;
+  if (!pending || pickingLaunchWads.value) return;
+  pickingLaunchWads.value = true;
+  launchPickerError.value = "";
+  try {
+    const picked = await open({
+      title: "Add WADs for this launch",
+      multiple: true,
+      filters: [{ name: "Doom WADs", extensions: ["wad"] }],
+    });
+    if (!picked || pendingLaunch.value !== pending) return;
+    const paths = Array.isArray(picked) ? picked : [picked];
+    const wadPaths = paths.filter(path => /\.wad$/i.test(path));
+    pending.additionalWads = [...new Set([...pending.additionalWads, ...wadPaths])];
+    if (wadPaths.length !== paths.length) launchPickerError.value = "Choose files with a .wad extension.";
+  } catch (error) {
+    if (pendingLaunch.value === pending) launchPickerError.value = getErrorMessage(error);
+  } finally {
+    pickingLaunchWads.value = false;
+  }
 }
 
 // Custom-mod importer: full-screen view, not a modal. We remember which view
@@ -316,9 +347,13 @@ async function handlePlay(
     return;
   }
 
-  async function start(choice: EngineChoice) {
+  async function start(choice: EngineChoice, additionalWads: string[]) {
     preparingLaunch.value = true;
     try {
+      await Promise.all(additionalWads.map(async path => {
+        const file = await stat(path).catch(() => null);
+        if (!file?.isFile) throw new Error(`Could not read the additional WAD at "${path}".`);
+      }));
       const modPaths: string[] = [];
       const launchedMods: string[] = [];
       const { wadPath, depPaths } = wad.type === "iwad"
@@ -331,6 +366,8 @@ async function handlePlay(
         else continue;
         launchedMods.push(mod.slug);
       }
+      const loadedPaths = new Set([iwadPath(wad.iwad), wadPath, ...depPaths, ...modPaths]);
+      const extraWadPaths = additionalWads.filter(path => !loadedPaths.has(path));
       const sessionLaunch: SessionLaunch = {
         engine: choice.engine,
         iwad: wad.iwad,
@@ -339,10 +376,11 @@ async function handlePlay(
         extraArgs: combinedExtra,
         mods: launchedMods,
         dependencies: wad.type === "iwad" ? [] : dependencies.map(dep => dep.slug),
+        additionalWads: extraWadPaths.length ? extraWadPaths : undefined,
       };
       lastPlayedSlug.value = wad.slug;
       await launch(
-        choice, wadPath, wad.iwad, depPaths, modPaths, wad.slug, skill,
+        choice, wadPath, wad.iwad, depPaths, [...modPaths, ...extraWadPaths], wad.slug, skill,
         combinedExtra, wad.sourcePort, sessionLaunch,
       );
     } catch (e) {
@@ -353,9 +391,11 @@ async function handlePlay(
     }
   }
 
-  if (recordedEngine) await start(recordedEngine);
-  else if (choices.length === 1) await start(choices[0]);
-  else pendingLaunch.value = { title: options?.title ?? wad.title, choices, start };
+  if (recordedEngine) await start(recordedEngine, replay?.additionalWads ?? []);
+  else {
+    launchPickerError.value = "";
+    pendingLaunch.value = { title: options?.title ?? wad.title, choices, additionalWads: [], start };
+  }
 }
 
 function launchDoomedMap(wad: WadEntry, map: string) {
@@ -482,6 +522,9 @@ async function handleDelete(wad: WadEntry) {
       />
       <SettingsView v-else-if="activeView === 'settings'" />
       <AboutView v-else-if="activeView === 'about'" :title-words="artwork.title" />
+      <KeepAlive>
+        <IdgamesView v-if="activeView === 'idgames'" :ready="appInitialized" @view-collection="navigate('main')" />
+      </KeepAlive>
     </main>
 
     <dialog
@@ -493,16 +536,35 @@ async function handleDelete(wad: WadEntry) {
       <template v-if="pendingLaunch">
         <h2 id="launch-heading" class="doom-wordmark text-lg">Choose an engine</h2>
         <p class="mt-2 text-zinc-200">{{ pendingLaunch.title }}</p>
+        <div class="mt-4 border-b border-zinc-600 pb-4">
+          <button
+            class="doom-action bg-zinc-700 px-3 py-2 text-sm enabled:hover:bg-zinc-600 disabled:opacity-60"
+            :disabled="pickingLaunchWads"
+            @click="pickLaunchWads"
+          >Add WAD files…</button>
+          <ul v-if="pendingLaunch.additionalWads.length" aria-label="Additional WADs" class="mt-2 max-h-32 space-y-1 overflow-y-auto">
+            <li v-for="(path, index) in pendingLaunch.additionalWads" :key="path" class="flex items-center justify-between gap-2 text-sm">
+              <span class="min-w-0 truncate text-zinc-200" :title="path">{{ basenameOf(path) }}</span>
+              <button
+                class="shrink-0 px-1 py-1 text-zinc-300 hover:text-white"
+                :aria-label="`Remove ${basenameOf(path)}`"
+                @click="pendingLaunch.additionalWads.splice(index, 1)"
+              >Remove</button>
+            </li>
+          </ul>
+          <p v-if="launchPickerError" class="mt-2 text-sm text-red-200" role="alert">{{ launchPickerError }}</p>
+        </div>
         <div class="mt-5 grid gap-2">
           <button
             v-for="(choice, index) in pendingLaunch.choices"
             :key="choice.engine"
             class="doom-action flex items-center justify-between gap-3 bg-zinc-700 px-4 py-3 text-left hover:bg-zinc-600"
             :autofocus="index === 0"
+            :disabled="pickingLaunchWads"
             @click="chooseEngine(choice)"
           >
             {{ ENGINE_NAMES[choice.engine] }}
-            <span v-if="index === 0" class="text-xs text-amber-200">Recommended</span>
+            <span v-if="index === 0 && pendingLaunch.choices.length > 1" class="text-xs text-amber-200">Recommended</span>
           </button>
         </div>
         <button class="mt-4 px-2 py-1 text-sm text-zinc-300 hover:text-white" @click="pendingLaunch = null">Cancel</button>

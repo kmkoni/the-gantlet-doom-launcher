@@ -72,6 +72,7 @@ export const SessionLaunchSchema = z.object({
   extraArgs: z.array(z.string()),
   mods: z.array(z.string()),
   dependencies: z.array(z.string()),
+  additionalWads: z.array(z.string().min(1).regex(/\.wad$/i)).optional(),
 });
 export type SessionLaunch = z.infer<typeof SessionLaunchSchema>;
 
