@@ -33,11 +33,11 @@ if (!cargoRe.test(cargo)) {
 writeFileSync("src-tauri/Cargo.toml", cargo.replace(cargoRe, `$1${version}$2`));
 
 // 3. src-tauri/Cargo.lock — bump our own crate's entry only.
-const lockRe = /(name = "rusted-doom-launcher"\nversion = ")[^"]+(")/;
+const lockRe = /(name = "gantlet"\nversion = ")[^"]+(")/;
 const lockPath = "src-tauri/Cargo.lock";
 const lock = readFileSync(lockPath, "utf-8");
 if (!lockRe.test(lock)) {
-  console.warn("Note: rusted-doom-launcher entry not found in Cargo.lock; run `cargo check` to regenerate.");
+  console.warn("Note: gantlet entry not found in Cargo.lock; run `cargo check` to regenerate.");
 } else {
   writeFileSync(lockPath, lock.replace(lockRe, `$1${version}$2`));
 }

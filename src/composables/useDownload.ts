@@ -7,7 +7,7 @@ import { type LauncherDownloads } from "../lib/schema";
 import { downloads } from "./downloadState";
 import { useLevelNames } from "./useLevelNames";
 import { selectPrimaryGameFile, type GameFileInfo } from "../lib/zipExtract";
-import { GOG_EXPANSIONS } from "../lib/gogContent";
+import { OWNED_EXPANSIONS } from "../lib/ownedExpansions";
 import { useLibrary } from "./useLibrary";
 import { PROJECT_REPOSITORY } from "../lib/constants";
 
@@ -26,7 +26,7 @@ const downloadProgress = ref<Record<string, DownloadProgress>>({});
 // UA-less requests outright: the youfailit.net idgames mirror (most catalog
 // downloads) answers them with "429 Too Many Requests" on the very first try.
 const DOWNLOAD_HEADERS = new Map([
-  ["User-Agent", `RustedDoomLauncher (+${PROJECT_REPOSITORY})`],
+  ["User-Agent", `Gantlet (+${PROJECT_REPOSITORY})`],
 ]);
 
 /**
@@ -253,12 +253,11 @@ export function useDownload() {
   /**
    * Register official expansions from either IWAD folder as playable.
    * Existing downloads and available external files keep their records.
-   * Returns the newly registered slugs.
    */
-  async function registerOwnedExpansions(): Promise<string[]> {
+  async function registerOwnedExpansions(): Promise<void> {
     const registered: string[] = [];
     const files = await readIwadFiles();
-    for (const expansion of GOG_EXPANSIONS) {
+    for (const expansion of OWNED_EXPANSIONS) {
       const path = files.get(expansion.file);
       if (!path) continue;
       const existing = getDownloadInfo(expansion.slug);
@@ -278,7 +277,6 @@ export function useDownload() {
       await saveState();
       console.log(`[registerOwnedExpansions] Registered: ${registered.join(", ")}`);
     }
-    return registered;
   }
 
   /**

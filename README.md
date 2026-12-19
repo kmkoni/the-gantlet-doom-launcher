@@ -1,10 +1,10 @@
-# The Ultimate Rusted Doom Launcher
+# The Gantlet
 
-![App icon showing an original space marine in a rusted helmet](./src-tauri/icons/128x128.png)
+![Blue pixel-art app icon](./src-tauri/icons/128x128.png)
 
 A desktop launcher for classic Doom WADs and mods. Browse community releases, download maps, and play them with UZDoom, DSDA-Doom, or GZDoom.
 
-[GitHub repository](https://github.com/kmkoni/the-ultimate-rusted-doom-launcher)
+[GitHub repository](https://github.com/kmkoni/the-gantlet-doom-launcher)
 
 ## Features
 
@@ -14,10 +14,8 @@ A desktop launcher for classic Doom WADs and mods. Browse community releases, do
 - Import your own WADs and manage gameplay mods from their cards in **Explore** and **Cacowards**.
 - Review per-level stats from GZDoom and UZDoom saves, and relaunch recorded sessions from **Logs**.
 - Launch Doom, Doom II, Final Doom, Heretic, Hexen, and Freedoom using the matching base game files.
-- Import base game WADs directly from GOG installers.
-- Browse the catalog with original Doom textures and title lettering loaded from your Doom, Doom II, or Final Doom IWAD. The launcher remembers its window size and position.
 
-Open an issue to report a bug or request a feature. Submit a pull request to contribute code or add a WAD to the catalog. [Issues](https://github.com/kmkoni/the-ultimate-rusted-doom-launcher/issues) · [Pull requests](https://github.com/kmkoni/the-ultimate-rusted-doom-launcher/pulls)
+Open an issue to report a bug or request a feature. Submit a pull request to contribute code or add a WAD to the catalog. [Issues](https://github.com/kmkoni/the-gantlet-doom-launcher/issues) · [Pull requests](https://github.com/kmkoni/the-gantlet-doom-launcher/pulls)
 
 Open **About** in the launcher for the build version, source code, issue tracker, license, and project credits.
 
@@ -30,13 +28,13 @@ Open **About** in the launcher for the build version, source code, issue tracker
 
 ### macOS
 
-The macOS build requires macOS 13 or later. If a DMG is available, choose `aarch64` for Apple Silicon or `x64` for Intel and drag the app into Applications. You can also build the app locally. [GitHub Releases](https://github.com/kmkoni/the-ultimate-rusted-doom-launcher/releases) · [Building from source](#building-from-source)
+The macOS build requires macOS 13 or later. If a DMG is available, choose `aarch64` for Apple Silicon or `x64` for Intel and drag the app into Applications. You can also build the app locally. [GitHub Releases](https://github.com/kmkoni/the-gantlet-doom-launcher/releases) · [Building from source](#building-from-source)
 
 If macOS blocks a downloaded build, see [Apple’s guidance for opening apps on your Mac](https://support.apple.com/en-us/102445).
 
 ### Windows
 
-Download the Windows executable if one is available, or build the launcher locally. [GitHub Releases](https://github.com/kmkoni/the-ultimate-rusted-doom-launcher/releases) · [Building from source](#building-from-source)
+Download the Windows executable if one is available, or build the launcher locally. [GitHub Releases](https://github.com/kmkoni/the-gantlet-doom-launcher/releases) · [Building from source](#building-from-source)
 
 ### Linux
 
@@ -45,7 +43,7 @@ Run the launcher from source. [Building from source](#building-from-source)
 ## First run
 
 1. Open **Settings → Doom Engines** and use **Browse** beside each source port you want to configure. On macOS, the DSDA-Doom row accepts the standalone `dsda-doom` executable or `dsda-launcher.app`. The launcher uses the executable inside the bundle when you select the app.
-2. Under **Available IWADs**, click **Select IWAD Folder** and choose the folder containing your base game WADs. The launcher remembers that folder and checks the library’s `iwads/` folder for missing games. **Use default** switches back to the library folder. For a GOG offline installer, use **Import IWADs from GOG** with `innoextract` installed. [innoextract](https://constexpr.org/innoextract/)
+2. Under **Available IWADs**, click **Select IWAD Folder** and choose the folder containing your base game WADs. The launcher remembers that folder and checks the library’s `iwads/` folder for missing games. **Use default** switches back to the library folder.
 3. Pick a WAD in **Play**, **Explore**, or **Cacowards**. The launcher checks the WAD, its dependencies, and any active mods. If multiple configured engines are compatible, you can pick one in the launch dialog. If only one is compatible, it launches directly.
 
 The launcher recommends DSDA-Doom for compatible catalog WADs when it’s configured. WADs and mods that require GZDoom features use UZDoom or GZDoom.
@@ -97,10 +95,10 @@ On macOS, build and open a local `.app` from the project root.
 
 ```bash
 pnpm tauri build --bundles app --no-sign
-open "src-tauri/target/release/bundle/macos/The Ultimate Rusted Doom Launcher.app"
+open "src-tauri/target/release/bundle/macos/The Gantlet.app"
 ```
 
-The macOS bundle uses the [rusty marine ICNS](./src-tauri/icons/icon.icns). The [original PNG](./src-tauri/icons/rusty-marine.png) is also included in the project.
+The [macOS icon](./src-tauri/icons/icon.icns) uses the first frame of the [source GIF](./app-icon.gif), scaled with nearest-neighbor sampling.
 
 ### Tests
 

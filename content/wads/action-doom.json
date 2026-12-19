@@ -19,14 +19,14 @@
       "filename": "action.zip"
     }
   ],
-  "thumbnail": "https://cdn.jsdelivr.net/gh/kmkoni/the-ultimate-rusted-doom-launcher@main/content/assets/thumbnails/action-doom.webp",
+  "thumbnail": "https://cdn.jsdelivr.net/gh/kmkoni/the-gantlet-doom-launcher@main/content/assets/thumbnails/action-doom.webp",
   "screenshots": [
     {
-      "url": "https://cdn.jsdelivr.net/gh/kmkoni/the-ultimate-rusted-doom-launcher@main/content/assets/screenshots/action-doom/00_action_doom_1.webp",
+      "url": "https://cdn.jsdelivr.net/gh/kmkoni/the-gantlet-doom-launcher@main/content/assets/screenshots/action-doom/00_action_doom_1.webp",
       "caption": "Screenshot of the boat chase."
     },
     {
-      "url": "https://cdn.jsdelivr.net/gh/kmkoni/the-ultimate-rusted-doom-launcher@main/content/assets/screenshots/action-doom/01_action_doom_box.webp",
+      "url": "https://cdn.jsdelivr.net/gh/kmkoni/the-gantlet-doom-launcher@main/content/assets/screenshots/action-doom/01_action_doom_box.webp",
       "caption": "The physical box made for Action Doom"
     }
   ],

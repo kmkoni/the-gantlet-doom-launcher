@@ -25,7 +25,7 @@
     }
   ],
   "downloads": [],
-  "thumbnail": "https://cdn.jsdelivr.net/gh/kmkoni/the-ultimate-rusted-doom-launcher@main/content/assets/thumbnails/legacy-of-rust.webp",
+  "thumbnail": "https://cdn.jsdelivr.net/gh/kmkoni/the-gantlet-doom-launcher@main/content/assets/thumbnails/legacy-of-rust.webp",
   "screenshots": [],
   "youtubeVideos": [],
   "awards": [],
@@ -35,7 +35,7 @@
     "id24"
   ],
   "difficulty": "medium",
-  "notes": "Imported from an owned GOG release of Doom + Doom II (id1.wad). [DoomWiki](https://doomwiki.org/wiki/Legacy_of_Rust)",
+  "notes": "Place id1.wad in your IWAD folder to play. [DoomWiki](https://doomwiki.org/wiki/Legacy_of_Rust)",
   "_schemaVersion": 1,
   "_source": "manual",
   "urls": [

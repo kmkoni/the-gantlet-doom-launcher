@@ -22,10 +22,10 @@
       "filename": "myhouse-20250428.pk3"
     }
   ],
-  "thumbnail": "https://cdn.jsdelivr.net/gh/kmkoni/the-ultimate-rusted-doom-launcher@main/content/assets/thumbnails/my-house.webp",
+  "thumbnail": "https://cdn.jsdelivr.net/gh/kmkoni/the-gantlet-doom-launcher@main/content/assets/thumbnails/my-house.webp",
   "screenshots": [
     {
-      "url": "https://cdn.jsdelivr.net/gh/kmkoni/the-ultimate-rusted-doom-launcher@main/content/assets/screenshots/my-house/00_myhouse_1.webp",
+      "url": "https://cdn.jsdelivr.net/gh/kmkoni/the-gantlet-doom-launcher@main/content/assets/screenshots/my-house/00_myhouse_1.webp",
       "caption": "The opening shot of the House's exterior."
     },
     {
@@ -37,7 +37,7 @@
       "caption": "The downstairs TV room."
     },
     {
-      "url": "https://cdn.jsdelivr.net/gh/kmkoni/the-ultimate-rusted-doom-launcher@main/content/assets/screenshots/my-house/03_myhouse_4.webp",
+      "url": "https://cdn.jsdelivr.net/gh/kmkoni/the-gantlet-doom-launcher@main/content/assets/screenshots/my-house/03_myhouse_4.webp",
       "caption": "The upstairs master bedroom, with the yellow keycard in shot."
     }
   ],

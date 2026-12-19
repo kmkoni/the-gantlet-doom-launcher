@@ -33,7 +33,7 @@ from pathlib import Path
 from PIL import Image  # type: ignore
 
 DEFAULT_ROOTS = [
-    "/Users/pmigdal/Library/Application Support/rusted-doom-launcher",
+    Path.home() / "Library" / "Application Support" / "gantlet",
 ]
 
 GRAPHIC_LUMP_NAMES = {

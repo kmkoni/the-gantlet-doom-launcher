@@ -5,14 +5,33 @@ use std::sync::{Arc, Mutex};
 use std::thread;
 use tauri::{Emitter, Manager, State};
 
+mod app_paths;
 pub mod game_archives;
-pub mod gog_import;
 pub mod launcher_downloads;
 
 #[tauri::command]
-async fn read_launcher_downloads(library_path: String) -> Result<launcher_downloads::LauncherDownloads, String> {
+async fn resolve_migrated_data_path(app: tauri::AppHandle, path: String) -> Result<String, String> {
+    let data_dir = app.path().app_data_dir().map_err(|e| e.to_string())?;
+    Ok(app_paths::migrated_data_path(&data_dir, Path::new(&path))
+        .map_or(path, |migrated| migrated.to_string_lossy().into_owned()))
+}
+
+#[tauri::command]
+async fn read_launcher_downloads(
+    app: tauri::AppHandle,
+    library_path: String,
+) -> Result<launcher_downloads::LauncherDownloads, String> {
     let path = launcher_downloads::launcher_downloads_path(library_path);
-    launcher_downloads::read_launcher_downloads_or_empty(path)
+    let mut state = launcher_downloads::read_launcher_downloads_or_empty(path)?;
+    let data_dir = app.path().app_data_dir().map_err(|e| e.to_string())?;
+    for download in state.downloads.values_mut() {
+        if let Some(path) = &mut download.external_path
+            && let Some(migrated) = app_paths::migrated_data_path(&data_dir, Path::new(path))
+        {
+            *path = migrated.to_string_lossy().into_owned();
+        }
+    }
+    Ok(state)
 }
 
 #[tauri::command]
@@ -81,27 +100,10 @@ async fn extract_zip_entry_to_temp(zip_path: String, entry_path: String) -> Resu
     game_archives::extract_zip_entry_to_temp(&zip_path, &entry_path)
 }
 
-/// Create a unique temp directory (innoextract's --output-dir target).
-#[tauri::command]
-async fn make_temp_dir() -> Result<String, String> {
-    gog_import::make_temp_dir()
-}
-
 /// Remove a launcher-owned temp directory (validated in game_archives).
 #[tauri::command]
 async fn cleanup_temp_dir(path: String) -> Result<(), String> {
     game_archives::cleanup_temp_dir(&path)
-}
-
-/// Move wanted WADs out of a GOG extraction temp dir into the iwads
-/// folder, flat and lowercase, regardless of the installer's layout.
-#[tauri::command]
-async fn collect_known_wads(
-    src_dir: String,
-    dest_dir: String,
-    wanted: Vec<String>,
-) -> Result<Vec<gog_import::CollectedWad>, String> {
-    gog_import::collect_known_wads(&src_dir, &dest_dir, &wanted)
 }
 
 /// Look for an idgames-style metadata sidecar next to a user-picked file.
@@ -565,6 +567,7 @@ mod tests {
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let builder = tauri::Builder::default()
+        .plugin(app_paths::migration())
         .plugin(tauri_plugin_fs::init())
         .plugin(tauri_plugin_shell::init())
         .plugin(tauri_plugin_dialog::init())
@@ -599,6 +602,7 @@ pub fn run() {
             get_gzdoom_log,
             get_engine_version,
             resolve_engine_path,
+            resolve_migrated_data_path,
             read_launcher_downloads,
             write_launcher_downloads,
             import_custom_wad,
@@ -611,9 +615,7 @@ pub fn run() {
             extract_zip_entry_to_temp,
             list_zip_entries,
             read_zip_entry,
-            make_temp_dir,
-            cleanup_temp_dir,
-            collect_known_wads
+            cleanup_temp_dir
         ]);
 
     #[cfg(target_os = "macos")]

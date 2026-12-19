@@ -1,13 +1,13 @@
 [package]
-name = "rusted-doom-launcher"
-version = "0.3.7"
-description = "The Ultimate Rusted Doom Launcher - browse, preview, and launch Doom WADs"
+name = "gantlet"
+version = "1.0.0"
+description = "The Gantlet - browse, preview, and launch Doom WADs"
 authors = ["Piotr Migdał"]
-repository = "https://github.com/kmkoni/the-ultimate-rusted-doom-launcher"
+repository = "https://github.com/kmkoni/the-gantlet-doom-launcher"
 edition = "2024"
 
 [lib]
-name = "doom_launcher_lib"
+name = "gantlet_lib"
 crate-type = ["cdylib", "rlib"]
 
 [build-dependencies]

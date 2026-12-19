@@ -45,7 +45,7 @@ ASSETS_DIR = REPO_ROOT / "content" / "assets"
 THUMBNAILS_DIR = ASSETS_DIR / "thumbnails"
 SCREENSHOTS_DIR = ASSETS_DIR / "screenshots"
 
-CDN_BASE = "https://cdn.jsdelivr.net/gh/kmkoni/the-ultimate-rusted-doom-launcher@main/content/assets"
+CDN_BASE = "https://cdn.jsdelivr.net/gh/kmkoni/the-gantlet-doom-launcher@main/content/assets"
 
 HEADERS = {
     "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"

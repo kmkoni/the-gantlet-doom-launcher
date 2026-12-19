@@ -54,28 +54,22 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           tagName: ${{ github.ref_name }}
-          releaseName: 'Rusted Doom Launcher ${{ github.ref_name }}'
+          releaseName: 'The Gantlet ${{ github.ref_name }}'
           releaseBody: |
             A modern launcher for classic Doom. Browse community-made maps and episodes, then install and launch them with a single click.
 
             ## Windows
 
-            1. Download `Rusted.Doom.Launcher.exe` below
+            1. Download `gantlet.exe` below
             2. Run it — if SmartScreen shows a warning, click **"More info"** → **"Run anyway"** (the app is not signed yet)
 
             ## macOS
 
-            **Homebrew (recommended):**
-            ```
-            brew install --cask stared/doom/rusted-doom-launcher
-            ```
-
-            **Manual install:**
             1. Download the matching `.dmg` below:
                - `*_aarch64.dmg` — Apple Silicon
                - `*_x64.dmg` — Intel Macs
             2. Drag to Applications
-            3. Run: `xattr -cr /Applications/Rusted\ Doom\ Launcher.app`
+            3. Run: `xattr -cr /Applications/The\ Gantlet.app`
             4. Open the app
 
             ## Requirements
@@ -86,4 +80,5 @@ jobs:
           releaseDraft: true
           prerelease: false
           args: ${{ matrix.args }}
+          releaseAssetNamePattern: ${{ matrix.platform == 'windows-latest' && 'gantlet[ext]' || 'gantlet_[version]_[arch][ext]' }}
           uploadPlainBinary: ${{ matrix.platform == 'windows-latest' }}

@@ -19,7 +19,7 @@
       "filename": "SIGIL_II_V1_0.zip"
     }
   ],
-  "thumbnail": "https://cdn.jsdelivr.net/gh/kmkoni/the-ultimate-rusted-doom-launcher@main/content/assets/thumbnails/sigil-2.webp",
+  "thumbnail": "https://cdn.jsdelivr.net/gh/kmkoni/the-gantlet-doom-launcher@main/content/assets/thumbnails/sigil-2.webp",
   "screenshots": [],
   "youtubeVideos": [],
   "awards": [],
@@ -30,7 +30,7 @@
     "official"
   ],
   "difficulty": "hard",
-  "notes": "Imported from an owned GOG release (sigil2.wad). Also available free at [romero.com](https://romero.com/sigil). [DoomWiki](https://doomwiki.org/wiki/SIGIL_II)",
+  "notes": "Place sigil2.wad in your IWAD folder to play. A free copy is available at [romero.com](https://romero.com/sigil). [DoomWiki](https://doomwiki.org/wiki/SIGIL_II)",
   "_schemaVersion": 1,
   "_source": "manual",
   "urls": [

@@ -1,12 +1,11 @@
 <script setup lang="ts">
-import { ref, watch, onMounted, computed } from "vue";
+import { ref, watch, computed } from "vue";
 import { open as openDialog } from "@tauri-apps/plugin-dialog";
 import { invoke } from "@tauri-apps/api/core";
 import { mkdir, readDir } from "@tauri-apps/plugin-fs";
 import { join } from "@tauri-apps/api/path";
 import { Check, X } from "@lucide/vue";
 import { useSettings } from "../composables/useSettings";
-import { useGogImport } from "../composables/useGogImport";
 import { useGZDoom } from "../composables/useGZDoom";
 import { useLibrary } from "../composables/useLibrary";
 import { useDownload } from "../composables/useDownload";
@@ -17,7 +16,6 @@ import { ENGINES, ENGINE_NAMES, engineForPath, type Engine } from "../lib/doomEn
 import { getErrorMessage } from "../lib/errors";
 
 const { settings, migratedIwads, setEnginePath, setLibraryPath, setIwadsPath } = useSettings();
-const { checkInnoextract, importFromGOG, innoextractInstallHint } = useGogImport();
 const { availableIwads, detectIwads } = useGZDoom();
 const { wads } = useWads();
 const { iwadsDir } = useLibrary();
@@ -53,9 +51,6 @@ const migratedIwadsBySource = computed(() => {
 
 const errorMsg = ref("");
 const engineVersions = ref<Partial<Record<Engine, string>>>({});
-const hasInnoextract = ref(false);
-const gogImporting = ref(false);
-const gogImportResult = ref<{ success: boolean; message: string } | null>(null);
 const refreshingIwads = ref(false);
 
 watch(() => settings.value.engines, (paths, previous) => {
@@ -69,69 +64,6 @@ watch(() => settings.value.engines, (paths, previous) => {
     }).catch(e => console.warn("Could not read Doom engine version:", e));
   }
 }, { immediate: true });
-
-// Check innoextract availability
-async function checkInnoextractAvailability() {
-  hasInnoextract.value = await checkInnoextract();
-}
-onMounted(checkInnoextractAvailability);
-
-// Handle GOG import button click
-async function handleGOGButtonClick() {
-  // If innoextract not found, re-check
-  if (!hasInnoextract.value) {
-    hasInnoextract.value = await checkInnoextract();
-    if (!hasInnoextract.value) {
-      gogImportResult.value = {
-        success: false,
-        message: `innoextract not found. Install with: ${innoextractInstallHint()}`,
-      };
-    }
-    return;
-  }
-
-  // Proceed with import
-  await browseAndImportGOG();
-}
-
-// Import from GOG installer
-async function browseAndImportGOG() {
-  gogImportResult.value = null;
-  const selected = await openDialog({
-    title: "Select GOG Doom Installer",
-    filters: [{ name: "Installer", extensions: ["exe"] }],
-    directory: false,
-    multiple: false,
-  });
-  if (!selected) return;
-
-  const installerPath = typeof selected === "string" ? selected : selected[0];
-  gogImporting.value = true;
-  try {
-    const result = await importFromGOG(installerPath);
-    await detectIwads();
-    const playable = await registerOwnedExpansions();
-    if (result.extractedWads.length > 0) {
-      const expansionNote = playable.length > 0 ? ` — now playable: ${playable.join(", ")}` : "";
-      gogImportResult.value = {
-        success: true,
-        message: `Extracted: ${result.extractedWads.join(", ")}${expansionNote}`,
-      };
-    } else {
-      gogImportResult.value = {
-        success: false,
-        message: "No WAD files were extracted",
-      };
-    }
-  } catch (e) {
-    gogImportResult.value = {
-      success: false,
-      message: e instanceof Error ? e.message : String(e),
-    };
-  } finally {
-    gogImporting.value = false;
-  }
-}
 
 async function browseEngine(engine: Engine) {
   const macFilter = { name: "Mac Application", extensions: ["app"] };
@@ -281,7 +213,7 @@ async function refreshIwads() {
           <div>
             <label class="text-sm font-medium text-zinc-300">Data Folder</label>
             <p class="text-sm text-zinc-500 mt-1">{{ shortenPath(settings.libraryPath) }}</p>
-            <p class="text-xs text-zinc-500 mt-1">Downloads, saves, statistics, and GOG imports are stored here.</p>
+            <p class="text-xs text-zinc-500 mt-1">Downloads, saves, and statistics are stored here.</p>
             <p v-for="group in migratedIwadsBySource" :key="group.from" class="text-xs text-green-400 mt-1">
               Copied {{ group.names }} from {{ group.from }}
             </p>
@@ -337,27 +269,6 @@ async function refreshIwads() {
           No IWADs found. Select a folder containing your base game WADs.
         </p>
       </div>
-
-      <!-- Import from GOG -->
-      <div class="rounded-lg bg-zinc-800/50 p-4">
-        <div class="flex items-center justify-between">
-          <div>
-            <label class="text-sm font-medium text-zinc-300">Import IWADs from GOG</label>
-            <p class="text-sm text-zinc-500 mt-1">Select installer, e.g. <code class="text-zinc-400">setup_doom_plus_doom_ii_...exe</code></p>
-            <p v-if="gogImportResult" class="text-xs mt-1" :class="gogImportResult.success ? 'text-green-400' : 'text-red-400'">
-              {{ gogImportResult.message }}
-            </p>
-          </div>
-          <button
-            class="rounded bg-zinc-700 px-4 py-2 text-sm text-zinc-300 transition-colors hover:bg-zinc-600 disabled:opacity-50 disabled:cursor-not-allowed"
-            :disabled="gogImporting"
-            @click="handleGOGButtonClick"
-          >
-            {{ gogImporting ? "Extracting..." : (hasInnoextract ? "Import" : "Check innoextract") }}
-          </button>
-        </div>
-      </div>
-
     </div>
   </div>
 </template>

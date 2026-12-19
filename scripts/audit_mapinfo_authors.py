@@ -19,7 +19,7 @@ import zipfile
 from pathlib import Path
 
 DEFAULT_ROOTS = [
-    "/Users/pmigdal/Library/Application Support/rusted-doom-launcher",
+    Path.home() / "Library" / "Application Support" / "gantlet",
 ]
 
 AUTHOR_RE = re.compile(rb'^\s*Author\s*=\s*"([^"]+)"', re.IGNORECASE | re.MULTILINE)

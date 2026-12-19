@@ -13,7 +13,7 @@
   "sourcePort": "gzdoom",
   "requires": [],
   "downloads": [],
-  "thumbnail": "https://cdn.jsdelivr.net/gh/kmkoni/the-ultimate-rusted-doom-launcher@main/content/assets/thumbnails/id24res.webp",
+  "thumbnail": "https://cdn.jsdelivr.net/gh/kmkoni/the-gantlet-doom-launcher@main/content/assets/thumbnails/id24res.webp",
   "screenshots": [],
   "youtubeVideos": [],
   "awards": [],
@@ -22,7 +22,7 @@
     "id24"
   ],
   "difficulty": "unknown",
-  "notes": "Imported from an owned GOG release of Doom + Doom II (id24res.wad).",
+  "notes": "Place id24res.wad in your IWAD folder to use this resource.",
   "_schemaVersion": 1,
   "_source": "manual",
   "urls": [

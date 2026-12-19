@@ -10,7 +10,7 @@ import { describe, it, expect } from "vitest";
 import { readFileSync, readdirSync } from "fs";
 import { join } from "path";
 import { WadEntrySchema } from "../src/lib/schema";
-import { GOG_EXPANSIONS } from "../src/lib/gogContent";
+import { OWNED_EXPANSIONS } from "../src/lib/ownedExpansions";
 
 const CHECK_YOUTUBE = !!process.env.CHECK_YOUTUBE;
 
@@ -62,9 +62,9 @@ describe("WAD catalog", () => {
         expect(data.authors[0].name.length).toBeGreaterThan(0);
       });
 
-      it("should have at least one download source (unless obtainable via GOG import)", () => {
-        const gogSourced = GOG_EXPANSIONS.some(e => e.slug === data.slug);
-        if (!gogSourced) {
+      it("should have at least one download source (unless recognized from an IWAD folder)", () => {
+        const ownedExpansion = OWNED_EXPANSIONS.some(e => e.slug === data.slug);
+        if (!ownedExpansion) {
           expect(data.downloads.length).toBeGreaterThan(0);
         }
         for (const download of data.downloads) {

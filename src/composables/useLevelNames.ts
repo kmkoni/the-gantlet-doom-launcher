@@ -77,7 +77,7 @@ export function useLevelNames() {
       }
 
       // externalPath is the authoritative absolute location when set
-      // (GOG-imported expansions in iwads/, user files referenced in place) —
+      // (official expansions in iwads/, user files referenced in place) —
       // same resolution rule as the launch path in useDownload.
       const filePath = downloadInfo.externalPath || wadFile(downloadInfo.filename);
       const filename = downloadInfo.filename.toLowerCase();

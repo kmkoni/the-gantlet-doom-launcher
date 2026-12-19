@@ -9,7 +9,7 @@ const artworkLumps = {
   uac: { name: "DOOR2_1", flat: false },
 } as const;
 
-export const DOOM_TITLE = "The Ultimate Rusted Doom Launcher";
+export const DOOM_TITLE = "The Gantlet";
 export type DoomArtwork = Partial<Record<keyof typeof artworkLumps, string>> & { title?: string[] };
 
 function pngUrl(png: Uint8Array): string {

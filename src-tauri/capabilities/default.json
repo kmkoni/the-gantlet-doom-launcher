@@ -17,65 +17,6 @@
       ]
     },
     {
-      "identifier": "innoextract",
-      "description": "Permissions for innoextract",
-      "windows": ["main"],
-      "permissions": [
-        "core:default",
-        "shell:default",
-        {
-          "identifier": "shell:allow-spawn",
-          "allow": [
-            {
-              "name": "innoextract",
-              "cmd": "innoextract",
-              "args": true
-            },
-            {
-              "name": "innoextract-homebrew-arm",
-              "cmd": "/opt/homebrew/bin/innoextract",
-              "args": true
-            },
-            {
-              "name": "innoextract-homebrew-intel",
-              "cmd": "/usr/local/bin/innoextract",
-              "args": true
-            },
-            {
-              "name": "innoextract-exe",
-              "cmd": "innoextract.exe",
-              "args": true
-            }
-          ]
-        },
-        {
-          "identifier": "shell:allow-execute",
-          "allow": [
-            {
-              "name": "innoextract",
-              "cmd": "innoextract",
-              "args": true
-            },
-            {
-              "name": "innoextract-homebrew-arm",
-              "cmd": "/opt/homebrew/bin/innoextract",
-              "args": true
-            },
-            {
-              "name": "innoextract-homebrew-intel",
-              "cmd": "/usr/local/bin/innoextract",
-              "args": true
-            },
-            {
-              "name": "innoextract-exe",
-              "cmd": "innoextract.exe",
-              "args": true
-            }
-          ]
-        }
-      ]
-    },
-    {
       "identifier": "doom-engines",
       "description": "Permissions for Doom engine executables",
       "windows": ["main"],

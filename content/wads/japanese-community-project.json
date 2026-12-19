@@ -19,14 +19,14 @@
       "filename": "jpcp.zip"
     }
   ],
-  "thumbnail": "https://cdn.jsdelivr.net/gh/kmkoni/the-ultimate-rusted-doom-launcher@main/content/assets/thumbnails/japanese-community-project.webp",
+  "thumbnail": "https://cdn.jsdelivr.net/gh/kmkoni/the-gantlet-doom-launcher@main/content/assets/thumbnails/japanese-community-project.webp",
   "screenshots": [
     {
-      "url": "https://cdn.jsdelivr.net/gh/kmkoni/the-ultimate-rusted-doom-launcher@main/content/assets/screenshots/japanese-community-project/00_jpcp-endgame-screen.webp",
+      "url": "https://cdn.jsdelivr.net/gh/kmkoni/the-gantlet-doom-launcher@main/content/assets/screenshots/japanese-community-project/00_jpcp-endgame-screen.webp",
       "caption": "End game background."
     },
     {
-      "url": "https://cdn.jsdelivr.net/gh/kmkoni/the-ultimate-rusted-doom-launcher@main/content/assets/screenshots/japanese-community-project/01_credit_jpcp.webp",
+      "url": "https://cdn.jsdelivr.net/gh/kmkoni/the-gantlet-doom-launcher@main/content/assets/screenshots/japanese-community-project/01_credit_jpcp.webp",
       "caption": "Credits Screen."
     }
   ],

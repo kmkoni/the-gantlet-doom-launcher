@@ -83,8 +83,7 @@ const { loadState: loadDownloadState, downloadWithDeps, downloadWad, deleteWad, 
 
 const iwadEntries = computed<WadEntry[]>(() => availableIwads.value.map(synthIwadEntry));
 const logEntries = computed(() => [...wads.value, ...IWADS.map(synthIwadEntry)]);
-// Entries with no download URL (official expansions sourced from GOG
-// installers) only appear once their file is owned/imported.
+// Official expansions without download URLs appear once their WAD is available locally.
 const obtainable = (w: WadEntry) => w.downloads.length > 0 || isDownloaded(w.slug);
 const playableEntries = computed<WadEntry[]>(() =>
   [...iwadEntries.value, ...wads.value.filter(w => w.type !== "gameplay-mod" && w.type !== "resource-pack" && obtainable(w))]

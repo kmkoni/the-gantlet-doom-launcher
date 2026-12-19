@@ -19,14 +19,14 @@
       "filename": "swideath.zip"
     }
   ],
-  "thumbnail": "https://cdn.jsdelivr.net/gh/kmkoni/the-ultimate-rusted-doom-launcher@main/content/assets/thumbnails/swift-death.webp",
+  "thumbnail": "https://cdn.jsdelivr.net/gh/kmkoni/the-gantlet-doom-launcher@main/content/assets/thumbnails/swift-death.webp",
   "screenshots": [
     {
-      "url": "https://cdn.jsdelivr.net/gh/kmkoni/the-ultimate-rusted-doom-launcher@main/content/assets/screenshots/swift-death/00_swlogo.webp",
+      "url": "https://cdn.jsdelivr.net/gh/kmkoni/the-gantlet-doom-launcher@main/content/assets/screenshots/swift-death/00_swlogo.webp",
       "caption": "Logo of Swift Death"
     },
     {
-      "url": "https://cdn.jsdelivr.net/gh/kmkoni/the-ultimate-rusted-doom-launcher@main/content/assets/screenshots/swift-death/01_swscn.webp",
+      "url": "https://cdn.jsdelivr.net/gh/kmkoni/the-gantlet-doom-launcher@main/content/assets/screenshots/swift-death/01_swscn.webp",
       "caption": "MAP28 in Swift Death"
     }
   ],

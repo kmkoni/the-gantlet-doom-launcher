@@ -13,7 +13,7 @@
   "sourcePort": "vanilla",
   "requires": [],
   "downloads": [],
-  "thumbnail": "https://cdn.jsdelivr.net/gh/kmkoni/the-ultimate-rusted-doom-launcher@main/content/assets/thumbnails/master-levels.webp",
+  "thumbnail": "https://cdn.jsdelivr.net/gh/kmkoni/the-gantlet-doom-launcher@main/content/assets/thumbnails/master-levels.webp",
   "screenshots": [],
   "youtubeVideos": [],
   "awards": [],
@@ -22,7 +22,7 @@
     "official"
   ],
   "difficulty": "hard",
-  "notes": "Imported from an owned GOG release (masterlevels.wad, the compiled single-WAD edition). [DoomWiki](https://doomwiki.org/wiki/Master_Levels_for_Doom_II)",
+  "notes": "Place masterlevels.wad (the compiled single-WAD edition) in your IWAD folder to play. [DoomWiki](https://doomwiki.org/wiki/Master_Levels_for_Doom_II)",
   "_schemaVersion": 1,
   "_source": "manual",
   "urls": [

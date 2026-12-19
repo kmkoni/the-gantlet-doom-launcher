@@ -22,7 +22,7 @@
     }
   ],
   "downloads": [],
-  "thumbnail": "https://cdn.jsdelivr.net/gh/kmkoni/the-ultimate-rusted-doom-launcher@main/content/assets/thumbnails/iddm1.webp",
+  "thumbnail": "https://cdn.jsdelivr.net/gh/kmkoni/the-gantlet-doom-launcher@main/content/assets/thumbnails/iddm1.webp",
   "screenshots": [],
   "youtubeVideos": [],
   "awards": [],
@@ -32,7 +32,7 @@
     "id24"
   ],
   "difficulty": "unknown",
-  "notes": "Imported from an owned GOG release of Doom + Doom II (iddm1.wad).",
+  "notes": "Place iddm1.wad in your IWAD folder to play.",
   "_schemaVersion": 1,
   "_source": "manual",
   "urls": [

@@ -1,8 +1,8 @@
 {
-  "name": "rusted-doom-launcher",
-  "repository": "https://github.com/kmkoni/the-ultimate-rusted-doom-launcher",
+  "name": "gantlet",
+  "repository": "https://github.com/kmkoni/the-gantlet-doom-launcher",
   "private": true,
-  "version": "0.3.7",
+  "version": "1.0.0",
   "type": "module",
   "scripts": {
     "gen:version": "node scripts/generate-version.js",

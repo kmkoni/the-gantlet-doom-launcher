@@ -13,7 +13,7 @@
   "sourcePort": "vanilla",
   "requires": [],
   "downloads": [],
-  "thumbnail": "https://cdn.jsdelivr.net/gh/kmkoni/the-ultimate-rusted-doom-launcher@main/content/assets/thumbnails/no-rest-for-the-living.webp",
+  "thumbnail": "https://cdn.jsdelivr.net/gh/kmkoni/the-gantlet-doom-launcher@main/content/assets/thumbnails/no-rest-for-the-living.webp",
   "screenshots": [],
   "youtubeVideos": [],
   "awards": [],
@@ -23,7 +23,7 @@
     "official"
   ],
   "difficulty": "medium",
-  "notes": "Imported from an owned GOG release (nerve.wad). [DoomWiki](https://doomwiki.org/wiki/No_Rest_for_the_Living)",
+  "notes": "Place nerve.wad in your IWAD folder to play. [DoomWiki](https://doomwiki.org/wiki/No_Rest_for_the_Living)",
   "_schemaVersion": 1,
   "_source": "manual",
   "urls": [

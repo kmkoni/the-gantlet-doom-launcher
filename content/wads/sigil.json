@@ -19,18 +19,18 @@
       "filename": "SIGIL_V1_23.zip"
     }
   ],
-  "thumbnail": "https://cdn.jsdelivr.net/gh/kmkoni/the-ultimate-rusted-doom-launcher@main/content/assets/thumbnails/sigil.webp",
+  "thumbnail": "https://cdn.jsdelivr.net/gh/kmkoni/the-gantlet-doom-launcher@main/content/assets/thumbnails/sigil.webp",
   "screenshots": [
     {
-      "url": "https://cdn.jsdelivr.net/gh/kmkoni/the-ultimate-rusted-doom-launcher@main/content/assets/screenshots/sigil/00_sigil_logo.webp",
+      "url": "https://cdn.jsdelivr.net/gh/kmkoni/the-gantlet-doom-launcher@main/content/assets/screenshots/sigil/00_sigil_logo.webp",
       "caption": "Logo of SIGIL."
     },
     {
-      "url": "https://cdn.jsdelivr.net/gh/kmkoni/the-ultimate-rusted-doom-launcher@main/content/assets/screenshots/sigil/01_sigil-beast-box-front.webp",
+      "url": "https://cdn.jsdelivr.net/gh/kmkoni/the-gantlet-doom-launcher@main/content/assets/screenshots/sigil/01_sigil-beast-box-front.webp",
       "caption": "Front cover of Beast Box package."
     },
     {
-      "url": "https://cdn.jsdelivr.net/gh/kmkoni/the-ultimate-rusted-doom-launcher@main/content/assets/screenshots/sigil/02_sigil-box.webp",
+      "url": "https://cdn.jsdelivr.net/gh/kmkoni/the-gantlet-doom-launcher@main/content/assets/screenshots/sigil/02_sigil-box.webp",
       "caption": "Front cover of standard package."
     },
     {
@@ -38,11 +38,11 @@
       "caption": "Internal shot of Beast Box; clockwise from top-left: floppy disk shaped USB flash drive; collectible coin; Romero's head figurine; book package"
     },
     {
-      "url": "https://cdn.jsdelivr.net/gh/kmkoni/the-ultimate-rusted-doom-launcher@main/content/assets/screenshots/sigil/04_sigil-beast-box-tshirt.webp",
+      "url": "https://cdn.jsdelivr.net/gh/kmkoni/the-gantlet-doom-launcher@main/content/assets/screenshots/sigil/04_sigil-beast-box-tshirt.webp",
       "caption": "XL-sized SIGIL t-shirt included with Beast Box"
     },
     {
-      "url": "https://cdn.jsdelivr.net/gh/kmkoni/the-ultimate-rusted-doom-launcher@main/content/assets/screenshots/sigil/05_sigil-disc-1.webp",
+      "url": "https://cdn.jsdelivr.net/gh/kmkoni/the-gantlet-doom-launcher@main/content/assets/screenshots/sigil/05_sigil-disc-1.webp",
       "caption": "SIGIL disc 1"
     },
     {
@@ -50,7 +50,7 @@
       "caption": "SIGIL disc 2"
     },
     {
-      "url": "https://cdn.jsdelivr.net/gh/kmkoni/the-ultimate-rusted-doom-launcher@main/content/assets/screenshots/sigil/07_sigil_text_screen.webp",
+      "url": "https://cdn.jsdelivr.net/gh/kmkoni/the-gantlet-doom-launcher@main/content/assets/screenshots/sigil/07_sigil_text_screen.webp",
       "caption": "Text screen at end of episode"
     }
   ],

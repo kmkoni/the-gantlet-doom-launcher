@@ -10,7 +10,7 @@ import hexenCover from "../assets/iwads/hexen.jpg";
 import freedoom1Cover from "../assets/iwads/freedoom1.jpg";
 import freedoom2Cover from "../assets/iwads/freedoom2.jpg";
 
-export const PROJECT_REPOSITORY = "https://github.com/kmkoni/the-ultimate-rusted-doom-launcher";
+export const PROJECT_REPOSITORY = "https://github.com/kmkoni/the-gantlet-doom-launcher";
 export const ORIGINAL_REPOSITORY = "https://github.com/stared/rusted-doom-launcher";
 
 /** Human-readable labels for WAD types. */
@@ -63,7 +63,7 @@ export const IWAD_METADATA: Record<Iwad, { authors: string[]; year: number; desc
   freedoom2: { authors: ["Freedoom Project"], year: 2003, description: "Freedoom Phase 2 — a free replacement for the Doom II IWAD.", thumbnail: freedoom2Cover },
 };
 
-const CDN_PREFIX = "https://cdn.jsdelivr.net/gh/kmkoni/the-ultimate-rusted-doom-launcher@main";
+const CDN_PREFIX = "https://cdn.jsdelivr.net/gh/kmkoni/the-gantlet-doom-launcher@main";
 const bundledArtwork = import.meta.glob<string>("/content/assets/**/*.webp", {
   eager: true,
   import: "default",

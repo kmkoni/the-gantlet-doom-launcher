@@ -1,4 +1,5 @@
 import { ref } from "vue";
+import { invoke } from "@tauri-apps/api/core";
 import { appConfigDir, appDataDir, homeDir, join } from "@tauri-apps/api/path";
 import { exists, readTextFile, writeTextFile, mkdir, readDir, readFile, writeFile } from "@tauri-apps/plugin-fs";
 import { isNotFoundError } from "../lib/errors";
@@ -223,6 +224,16 @@ export function useSettings() {
 
     isFirstRun.value = !settingsExist;
     let needsSave = needsMigration;
+
+    for (const key of ["libraryPath", "iwadsPath"] as const) {
+      const path = settings.value[key];
+      if (!path) continue;
+      const migrated = await invoke<string>("resolve_migrated_data_path", { path });
+      if (migrated !== path) {
+        settings.value[key] = migrated;
+        needsSave = true;
+      }
+    }
 
     // 3. Fill defaults for missing values
     if (!settings.value.libraryPath) {

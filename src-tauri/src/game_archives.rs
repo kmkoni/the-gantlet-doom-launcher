@@ -195,7 +195,7 @@ pub fn create_temp_dir() -> Result<std::path::PathBuf, String> {
         .map_err(|e| format!("System clock error: {}", e))?
         .as_nanos();
     let dir = std::env::temp_dir().join(format!(
-        "rusted-doom-launcher-{}-{}-{}",
+        "gantlet-{}-{}-{}",
         std::process::id(),
         nanos,
         COUNTER.fetch_add(1, Ordering::Relaxed)
@@ -213,7 +213,7 @@ pub fn cleanup_temp_dir(path: &str) -> Result<(), String> {
     let parent_ok = p.parent() == Some(std::env::temp_dir().as_path());
     let name_ok = p
         .file_name()
-        .map(|n| n.to_string_lossy().starts_with("rusted-doom-launcher-"))
+        .map(|n| n.to_string_lossy().starts_with("gantlet-"))
         .unwrap_or(false);
     if !parent_ok || !name_ok {
         return Err(format!(

@@ -19,7 +19,7 @@ import zipfile
 from pathlib import Path
 
 DEFAULT_ROOTS = [
-    "/Users/pmigdal/Library/Application Support/rusted-doom-launcher",
+    Path.home() / "Library" / "Application Support" / "gantlet",
 ]
 
 TEXT_EXTS = (".txt", ".md", ".nfo", ".rst")

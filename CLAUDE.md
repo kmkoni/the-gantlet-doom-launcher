@@ -1,4 +1,4 @@
-# Doom WAD Launcher
+# The Gantlet
 
 Tauri 2 + Vue 3 + TypeScript app for launching Doom source ports (UZDoom/GZDoom) with community WADs.
 
