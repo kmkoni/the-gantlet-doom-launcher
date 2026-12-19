@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { SkillLevelSchema } from "./statsSchema";
+import { SKILL_FROM_NUMBER, SkillLevelSchema } from "./statsSchema";
 import { ENGINES } from "./doomEngines";
 import { WadEntrySchema } from "./schema";
 
@@ -76,11 +76,23 @@ export const SessionLaunchSchema = z.object({
 });
 export type SessionLaunch = z.infer<typeof SessionLaunchSchema>;
 
+export const SessionSaveFilenameSchema = z.string().regex(
+  /^(?:dsda-doom-savegame(?:[0-9]|[1-9]\d|10\d|11[0-8])\.dsg|[^<>:"/\\|?*\x00-\x1f]+\.zds)$/i,
+);
+const SessionSaveSchema = z.object({
+  filename: SessionSaveFilenameSchema,
+  savedAt: z.number().int().nonnegative(),
+  label: z.string().min(1),
+  archived: z.boolean(),
+});
+export type SessionSave = z.infer<typeof SessionSaveSchema>;
+
 // Older records predate launch settings and can still be read and replayed.
 export const GameplayLogSchema = z.object({
-  schemaVersion: z.literal(1),
+  schemaVersion: z.literal([1, 2]),
   wadSlug: z.string(),
-  skill: SkillLevelSchema,
+  skill: SkillLevelSchema.nullable(),
+  skillName: z.string().min(1).optional(),
   startedAt: z.string(),   // ISO timestamp
   endedAt: z.string(),     // ISO timestamp
   durationMs: z.number().int().nonnegative(),
@@ -88,8 +100,30 @@ export const GameplayLogSchema = z.object({
   rawLog: z.string(),
   launch: SessionLaunchSchema.optional(),
   demo: z.string().regex(/^demo(?:-\d+)?\.lmp$/).optional(),
+  saves: z.array(SessionSaveSchema).optional(),
 });
 export type GameplayLog = z.infer<typeof GameplayLogSchema>;
+
+export function dsdaReportedSkill(rawLog: string) {
+  const saves = [...rawLog.matchAll(/^G_DoSaveGame: \[\d+\] [^\r\n]+, Skill (\d+), Level Time /gm)];
+  const lastSave = saves.at(-1);
+  return lastSave ? SKILL_FROM_NUMBER[Number(lastSave[1]) - 1] : undefined;
+}
+
+export function launchArgumentSkill(args: string[]) {
+  const index = args.findLastIndex(arg => arg.toLowerCase() === "-skill");
+  return index >= 0 ? SKILL_FROM_NUMBER[Number(args[index + 1]) - 1] : undefined;
+}
+
+export function zdoomReportedSkill(rawLog: string) {
+  const reports = [...rawLog.matchAll(/^Gantlet skill: (\d+) (.+)$/gm)];
+  const report = reports.at(-1);
+  if (!report) return;
+  return {
+    skill: SKILL_FROM_NUMBER[Number(report[1])],
+    skillName: report[2].trim().replace(/\.$/, "") || undefined,
+  };
+}
 
 // Regex patterns for parsing GZDoom console output
 export const PATTERNS = {

@@ -1,4 +1,4 @@
-import { readDir, readTextFile, writeTextFile, mkdir, exists, stat, remove } from "@tauri-apps/plugin-fs";
+import { copyFile, lstat, readDir, readTextFile, writeTextFile, mkdir, exists, stat, remove } from "@tauri-apps/plugin-fs";
 import { join } from "@tauri-apps/api/path";
 import { ref } from "vue";
 import { isExistsError, isNotFoundError } from "../lib/errors";
@@ -6,8 +6,12 @@ import { useLibrary } from "./useLibrary";
 import {
   PATTERNS,
   GameplayLogSchema,
+  dsdaReportedSkill,
+  launchArgumentSkill,
+  zdoomReportedSkill,
   type GameplayLog,
   type SessionLaunch,
+  type SessionSave,
   type GameEvent,
   type LevelEnterEvent,
   type DeathEvent,
@@ -15,7 +19,10 @@ import {
   type SecretEvent,
   type MessageEvent,
 } from "../lib/gameplayLogSchema";
-import type { SkillLevel } from "../lib/statsSchema";
+import { SKILL_FROM_NUMBER, type SkillLevel } from "../lib/statsSchema";
+import { parseSaveFile } from "../lib/saveParser";
+import { engineSaveDirectory } from "../lib/doomEngines";
+import { describeSessionSave, listSessionSaveFiles, sessionArchivePath, sessionSaveLoadArgs } from "../lib/sessionSaves";
 
 // Re-export for convenience
 export type { GameplayLog, GameEvent } from "../lib/gameplayLogSchema";
@@ -25,6 +32,10 @@ const logsRevision = ref(0);
 // Sanitize ISO timestamp for use as filename (replace colons)
 function sanitizeTimestamp(isoString: string): string {
   return isoString.replace(/:/g, "-");
+}
+
+function sessionDirectory(directory: string, startedAt: Date) {
+  return join(directory, sanitizeTimestamp(startedAt.toISOString()));
 }
 
 async function findRecordedDemo(directory: string): Promise<string | undefined> {
@@ -40,10 +51,38 @@ async function findRecordedDemo(directory: string): Promise<string | undefined> 
 }
 
 export function useGameplayLog() {
-  const { sessionsRoot, sessionsDir } = useLibrary();
+  const { sessionsRoot, sessionsDir, savesDir } = useLibrary();
+
+  function originalSaveDirectory(slug: string, launch: SessionLaunch) {
+    const defaultDir = savesDir(slug);
+    // The launcher supplies -savedir first for ZDoom. DSDA-Doom takes the last -save.
+    return launch.engine === "dsda-doom" ? engineSaveDirectory(launch.engine, launch.extraArgs) ?? defaultDir : defaultDir;
+  }
+
+  async function zdoomSaveSkill(directory: string, startedAt: Date, endedAt: Date) {
+    try {
+      const saves = await Promise.all((await readDir(directory))
+        .filter(entry => entry.isFile && /\.zds$/i.test(entry.name))
+        .map(async entry => {
+          const path = await join(directory, entry.name);
+          const file = await stat(path).catch(() => null);
+          return { path, modifiedAt: file?.mtime?.getTime() ?? 0 };
+        }));
+      const sessionSaves = saves
+        .filter(({ modifiedAt }) => modifiedAt >= startedAt.getTime() && modifiedAt <= endedAt.getTime())
+        .sort((a, b) => b.modifiedAt - a.modifiedAt);
+      for (const { path } of sessionSaves) {
+        const save = await parseSaveFile(path);
+        const skill = SKILL_FROM_NUMBER[save?.skill ?? -1];
+        if (skill) return skill;
+      }
+    } catch (error) {
+      if (!isNotFoundError(error)) console.warn("Failed to read difficulty from saves:", error);
+    }
+  }
 
   async function prepareDemoRecording(directory: string, startedAt: Date) {
-    const demoDir = await join(directory, sanitizeTimestamp(startedAt.toISOString()));
+    const demoDir = await sessionDirectory(directory, startedAt);
     await mkdir(demoDir, { recursive: true });
     return { directory: demoDir, path: await join(demoDir, "demo.lmp") };
   }
@@ -54,6 +93,28 @@ export function useGameplayLog() {
     const file = await stat(path).catch(() => null);
     if (!file?.isFile || file.size === 0) throw new Error("The demo file is missing or empty.");
     return path;
+  }
+
+  async function stageRecordedSave(slug: string, log: GameplayLog, save: SessionSave, startedAt: Date) {
+    if (!log.launch || log.wadSlug !== slug) throw new Error("This session has no recorded launch settings.");
+    const args = sessionSaveLoadArgs(log.launch.engine, save.filename);
+    const source = save.archived
+      ? await sessionArchivePath(await sessionDirectory(sessionsDir(slug), new Date(log.startedAt)), save)
+      : await join(originalSaveDirectory(slug, log.launch), save.filename);
+    const info = await lstat(source).catch(() => null);
+    if (!info?.isFile || info.isSymlink || !info.size) throw new Error("The recorded save file is missing or empty.");
+    if (!save.archived && info.mtime?.getTime() !== save.savedAt) {
+      throw new Error("This save slot has been overwritten since the session was recorded.");
+    }
+    // DSDA-Doom loads by slot, and either engine may quicksave over its active
+    // slot. Give the resumed run its own writable copy.
+    const directory = await join(await sessionDirectory(sessionsDir(slug), startedAt), "resume");
+    await mkdir(directory, { recursive: true });
+    await copyFile(source, await join(directory, save.filename));
+    if (!save.archived && (await lstat(source)).mtime?.getTime() !== save.savedAt) {
+      throw new Error("This save slot was overwritten during launch.");
+    }
+    return { directory, args };
   }
 
   /**
@@ -127,12 +188,14 @@ export function useGameplayLog() {
   async function saveGameplayLog(
     slug: string,
     sessionsDirPath: string,
-    skill: SkillLevel,
+    launchSkill: SkillLevel | undefined,
     rawLines: Array<[number, string]>,
     startedAt: Date,
     endedAt: Date,
     launch?: SessionLaunch,
     demoDir?: string,
+    saves?: SessionSave[],
+    saveDirectory?: string,
   ): Promise<string> {
     // Ensure directory exists ("already exists" is the only acceptable failure)
     try {
@@ -149,6 +212,11 @@ export function useGameplayLog() {
 
     // Build raw log string
     const rawLog = rawLines.map(([, text]) => text).join("\n");
+    const zdoomReport = launch && launch.engine !== "dsda-doom" ? zdoomReportedSkill(rawLog) : undefined;
+    const reportedSkill = launch?.engine === "dsda-doom"
+      ? dsdaReportedSkill(rawLog)
+      : launch && !zdoomReport
+        ? await zdoomSaveSkill(saveDirectory ?? originalSaveDirectory(slug, launch), startedAt, endedAt) : undefined;
     const demo = demoDir && launch ? await findRecordedDemo(demoDir).catch(error => {
       console.error("Failed to find the recorded demo:", error);
       return undefined;
@@ -156,9 +224,10 @@ export function useGameplayLog() {
 
     // Build the log object
     const log: GameplayLog = {
-      schemaVersion: 1,
+      schemaVersion: 2,
       wadSlug: slug,
-      skill,
+      skill: zdoomReport ? zdoomReport.skill ?? null : reportedSkill ?? launchSkill ?? null,
+      skillName: zdoomReport?.skillName,
       startedAt: startedAt.toISOString(),
       endedAt: endedAt.toISOString(),
       durationMs: endedAt.getTime() - startedAt.getTime(),
@@ -166,6 +235,7 @@ export function useGameplayLog() {
       rawLog,
       launch,
       demo,
+      saves,
     };
 
     // Write to file
@@ -205,13 +275,46 @@ export function useGameplayLog() {
     }
 
     const logs: GameplayLog[] = [];
+    const saveFilesByDirectory = new Map<string, ReturnType<typeof listSessionSaveFiles>>();
 
     for (const filename of files) {
       try {
         const content = await readTextFile(`${sessionsDirPath}/${filename}`);
         const parsed = GameplayLogSchema.safeParse(JSON.parse(content));
         if (parsed.success) {
-          logs.push(parsed.data);
+          const log = parsed.data;
+          if (log.schemaVersion === 1) {
+            const reported = !log.launch || log.launch.engine === "dsda-doom"
+              ? dsdaReportedSkill(log.rawLog)
+              : await zdoomSaveSkill(originalSaveDirectory(slug, log.launch), new Date(log.startedAt), new Date(log.endedAt));
+            const explicit = launchArgumentSkill(log.launch?.extraArgs ?? []);
+            // Version 1 defaulted to HMP when the launcher had no difficulty information.
+            log.skill = reported ?? explicit ?? (log.skill === "HMP" && !log.demo ? null : log.skill);
+          }
+          if (!log.saves && log.launch && log.wadSlug === slug) {
+            const directory = originalSaveDirectory(slug, log.launch);
+            const key = `${log.launch.engine}:${directory}`;
+            let files = saveFilesByDirectory.get(key);
+            if (!files) {
+              files = listSessionSaveFiles(directory, log.launch.engine).catch(error => {
+                if (!isNotFoundError(error)) console.warn("Could not find saves for older sessions:", error);
+                return [];
+              });
+              saveFilesByDirectory.set(key, files);
+            }
+            const started = Date.parse(log.startedAt);
+            const ended = Date.parse(log.endedAt);
+            log.saves = await Promise.all((await files)
+              .filter(file => file.savedAt >= started && file.savedAt <= ended)
+              .sort((a, b) => a.savedAt - b.savedAt)
+              .map(async file => ({
+                filename: file.filename,
+                savedAt: file.savedAt,
+                label: await describeSessionSave(file.path, file.filename),
+                archived: false,
+              })));
+          }
+          logs.push(log);
         } else {
           console.warn(`Invalid gameplay log ${filename}:`, parsed.error.issues);
         }
@@ -252,6 +355,8 @@ export function useGameplayLog() {
     saveGameplayLog,
     prepareDemoRecording,
     recordedDemoPath,
+    stageRecordedSave,
+    sessionDirectory,
     loadAllGameplayLogs,
     clearGameplayLogs,
     logsRevision,

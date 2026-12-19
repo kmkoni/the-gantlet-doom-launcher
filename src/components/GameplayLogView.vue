@@ -2,9 +2,10 @@
 import { ref, watch } from "vue";
 import { confirm, save } from "@tauri-apps/plugin-dialog";
 import { readFile, writeFile } from "@tauri-apps/plugin-fs";
-import { ScrollText, Clock, RotateCcw } from "@lucide/vue";
+import { ScrollText, Clock, FolderOpen, RotateCcw } from "@lucide/vue";
 import { useGameplayLog, getLevelsVisited } from "../composables/useGameplayLog";
 import type { GameplayLog } from "../composables/useGameplayLog";
+import type { SessionSave } from "../lib/gameplayLogSchema";
 import type { WadEntry } from "../lib/schema";
 import { formatMs, getDateKey, formatDateHeader } from "../lib/format";
 import { ENGINE_NAMES } from "../lib/doomEngines";
@@ -14,7 +15,7 @@ import { getErrorMessage } from "../lib/errors";
 interface SessionEntry {
   log: GameplayLog;
   wad: WadEntry;
-  firstMap?: string;
+  details: string;
 }
 
 interface DateGroup {
@@ -30,6 +31,7 @@ const props = defineProps<{
 const emit = defineEmits<{
   relaunch: [wad: WadEntry, log: GameplayLog];
   playDemo: [wad: WadEntry, log: GameplayLog];
+  loadSave: [wad: WadEntry, log: GameplayLog, save: SessionSave];
 }>();
 
 const { loadAllGameplayLogs, clearGameplayLogs, logsRevision, recordedDemoPath } = useGameplayLog();
@@ -47,7 +49,7 @@ async function clearLog() {
   clearError.value = "";
   try {
     const confirmed = await confirm(
-      "Permanently delete all gameplay log entries? Recorded demo files will stay on disk.",
+      "Permanently delete all gameplay log entries? Saved games and recorded demos will stay on disk.",
       { title: "Clear gameplay log", kind: "warning", okLabel: "Clear Log" },
     );
     if (confirmed && !props.launchBusy) {
@@ -105,7 +107,11 @@ watch(logsRevision, async (_revision, _previous, onCleanup) => {
         session: {
           log,
           wad,
-          firstMap: getLevelsVisited(log)[0],
+          details: [
+            log.launch && ENGINE_NAMES[log.launch.engine],
+            log.skillName ?? (log.skill && SKILL_FULL_NAMES[log.skill]),
+            getLevelsVisited(log)[0],
+          ].filter(Boolean).join(" · "),
         },
       });
     }
@@ -182,10 +188,7 @@ watch(logsRevision, async (_revision, _previous, onCleanup) => {
               <div class="flex min-w-0 flex-1 items-center gap-3 p-4">
                 <div class="flex-1 min-w-0">
                   <span class="text-zinc-200 font-medium">{{ session.wad.title }}</span>
-                  <p class="mt-0.5 text-xs text-zinc-400">
-                    <template v-if="session.log.launch">{{ ENGINE_NAMES[session.log.launch.engine] }} · </template>
-                    {{ SKILL_FULL_NAMES[session.log.skill] }}<template v-if="session.firstMap"> · {{ session.firstMap }}</template>
-                  </p>
+                  <p v-if="session.details" class="mt-0.5 text-xs text-zinc-400">{{ session.details }}</p>
                 </div>
 
                 <div class="flex items-center gap-1.5 font-mono text-xs tabular-nums text-zinc-400" title="Duration">
@@ -207,6 +210,25 @@ watch(logsRevision, async (_revision, _previous, onCleanup) => {
             <p v-if="session.log.launch?.mods.length" class="border-t border-zinc-800 px-4 py-2 text-xs text-zinc-400">
               Gameplay mods · {{ session.log.launch.mods.map(slug => wads.find(wad => wad.slug === slug)?.title ?? slug).join(", ") }}
             </p>
+            <div v-if="session.log.launch && session.log.saves?.length" class="border-t border-zinc-800 px-4 py-2 text-xs">
+              <p class="mb-1 text-zinc-400">Saved games</p>
+              <ul class="space-y-1">
+                <li v-for="save in session.log.saves" :key="`${save.savedAt}-${save.filename}`">
+                  <button
+                    type="button"
+                    class="flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-zinc-300 enabled:hover:bg-zinc-800 enabled:hover:text-amber-200 disabled:opacity-40"
+                    :aria-label="`Load ${save.label} in ${ENGINE_NAMES[session.log.launch.engine]}`"
+                    :disabled="launchBusy || clearingLog"
+                    @click="emit('loadSave', session.wad, session.log, save)"
+                  >
+                    <FolderOpen :size="15" class="shrink-0" aria-hidden="true" />
+                    <span class="min-w-0 flex-1 truncate" :title="save.label">{{ save.label }}</span>
+                    <span class="shrink-0 font-mono text-zinc-500">{{ formatMs(Math.max(0, save.savedAt - Date.parse(session.log.startedAt))) }}</span>
+                    <span class="shrink-0 text-amber-200">Load</span>
+                  </button>
+                </li>
+              </ul>
+            </div>
             <div
               v-if="session.log.demo"
               class="flex flex-wrap items-center gap-2 border-t border-zinc-800 px-4 py-2 text-xs"

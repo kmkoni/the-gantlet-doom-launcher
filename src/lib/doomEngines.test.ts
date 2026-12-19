@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addDemoRecordingArgs, engineForPath, engineLaunchArgs, launchEngineChoices, readEnginePaths } from "./doomEngines";
+import { addDemoRecordingArgs, engineForPath, engineLaunchArgs, launchEngineChoices, readEnginePaths, resumeSaveArgs } from "./doomEngines";
 
 describe("Doom engines", () => {
   it("recognizes the executable or bundle name across platforms", () => {
@@ -49,6 +49,17 @@ describe("Doom engines", () => {
   it("keeps GZDoom-family argument order and spelling", () => {
     expect(engineLaunchArgs("gzdoom", "DOOM2.WAD", ["a.wad", "b.pk3"], "/saves", ["+map", "MAP12"], "boom"))
       .toEqual(["-iwad", "DOOM2.WAD", "-file", "a.wad", "-file", "b.pk3", "-savedir", "/saves", "+map", "MAP12"]);
+  });
+
+  it("replaces startup actions when loading a save while preserving gameplay settings", () => {
+    expect(resumeSaveArgs([
+      "-file", "bonus.wad", "-cl", "9", "-warp", "2", "3", "-loadgame", "4",
+      "-save", "/previous save folder", "-fast", "-recordfromto", "one.lmp", "two.lmp",
+    ])).toEqual(["-file", "bonus.wad", "-cl", "9", "-fast"]);
+    expect(resumeSaveArgs([
+      "+map", "MAP12", "+load", "old.zds", "-savedir", "/old saves",
+      "+sv_compat_pistolstart", "1", "-nomonsters", "-warp", "another.wad",
+    ])).toEqual(["+sv_compat_pistolstart", "1", "-nomonsters", "another.wad"]);
   });
 
   it("records to a single path argument and preserves existing DSDA-Doom assignments", () => {

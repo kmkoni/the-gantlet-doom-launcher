@@ -13,7 +13,7 @@ A desktop launcher for classic Doom WADs and mods. Browse community releases, do
 - Browse and launch individual ranked maps from the **DOOMED Index** tab.
 - Keep multiple source ports configured and choose a compatible engine when you press **Play**.
 - Import your own WADs and manage gameplay mods from their cards in **Explore** and **Cacowards**.
-- Review per-level stats from GZDoom and UZDoom saves, and relaunch recorded sessions from **Logs**.
+- Review per-level stats from GZDoom and UZDoom saves, relaunch sessions, and resume saved games from **Logs**.
 - Record demos with DSDA-Doom, then play or export the `.lmp` file from **Logs**.
 - Launch Doom, Doom II, Final Doom, Heretic, Hexen, and Freedoom using the matching base game files.
 
@@ -30,13 +30,13 @@ Open **About** in the launcher for the build version, source code, issue tracker
 
 ### macOS
 
-The macOS build requires macOS 13 or later. Use the `aarch64` DMG for Apple Silicon, such as `gantlet_1.1.2_aarch64.dmg`, or the `x64` DMG for Intel. Open the disk image and drag **The Gantlet.app** into Applications. [GitHub Releases](https://github.com/kmkoni/the-gantlet-doom-launcher/releases) · [Building from source](#building-from-source)
+The macOS build requires macOS 13 or later. Use the `aarch64` DMG for Apple Silicon, such as `gantlet_1.1.4_aarch64.dmg`, or the `x64` DMG for Intel. Open the disk image and drag **The Gantlet.app** into Applications. [GitHub Releases](https://github.com/kmkoni/the-gantlet-doom-launcher/releases) · [Building from source](#building-from-source)
 
 If macOS blocks a downloaded build, see [Apple’s guidance for opening apps on your Mac](https://support.apple.com/en-us/102445).
 
 ### Windows
 
-Extract the Windows x64 ZIP, such as `gantlet_1.1.2_windows_x64.zip`, and run `gantlet.exe`. You can also run the standalone `gantlet.exe` from GitHub Releases. [GitHub Releases](https://github.com/kmkoni/the-gantlet-doom-launcher/releases) · [Building from source](#building-from-source)
+Extract the Windows x64 ZIP, such as `gantlet_1.1.4_windows_x64.zip`, and run `gantlet.exe`. You can also run the standalone `gantlet.exe` from GitHub Releases. [GitHub Releases](https://github.com/kmkoni/the-gantlet-doom-launcher/releases) · [Building from source](#building-from-source)
 
 ### Linux
 
@@ -86,7 +86,9 @@ To import a gameplay mod from disk, choose **Add custom WAD** in **Play** and se
 
 ## Relaunching a session
 
-Select the relaunch icon next to a session in **Logs**. New logs record the engine, base game, launch arguments, and enabled gameplay mods. Older logs use the recorded skill and first level when available, with the current launcher settings for the rest.
+Select the relaunch icon next to a session in **Logs**. New logs record the engine, base game, launch arguments, and enabled gameplay mods. The difficulty appears when the launcher can determine it. Older logs use the recorded skill and first level when available, with the current launcher settings for the rest.
+
+To continue from a saved game, exit the engine, open the session in **Logs**, and select **Load** beside the save under **Saved games**. The Gantlet uses the session's recorded source port, WADs, mods, and gameplay settings. It opens the save in a separate working folder so the archived copy stays available. Saves from older sessions appear when the original files still exist and match the session.
 
 ## Building from source
 

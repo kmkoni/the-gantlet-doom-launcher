@@ -138,7 +138,7 @@ export function useStats() {
       const parsed = await parseSaveFile(savePath);
       if (!parsed || parsed.levels.length === 0) continue;
 
-      const skill: SkillLevel = SKILL_FROM_NUMBER[parsed.skill] ?? "HMP";
+      const skill: SkillLevel = SKILL_FROM_NUMBER[parsed.skill ?? -1] ?? "HMP";
 
       // Collect level name from save file Comment for the central store
       if (parsed.infoComment) {

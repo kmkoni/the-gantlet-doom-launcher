@@ -15,7 +15,7 @@ import AboutView from "./components/AboutView.vue";
 import DoomTitle from "./components/DoomTitle.vue";
 import CustomModView from "./components/CustomModView.vue";
 import { useWads } from "./composables/useWads";
-import { useGZDoom } from "./composables/useGZDoom";
+import { useGZDoom, type SaveLaunch } from "./composables/useGZDoom";
 import { useGameplayLog } from "./composables/useGameplayLog";
 import { useDownload } from "./composables/useDownload";
 import { useCustomWads } from "./composables/useCustomWads";
@@ -24,13 +24,13 @@ import { useSettings } from "./composables/useSettings";
 import { useLevelNames } from "./composables/useLevelNames";
 import { useStats } from "./composables/useStats";
 import { IWADS, type Iwad, type WadEntry } from "./lib/schema";
-import { SKILL_FROM_NUMBER, type SkillLevel } from "./lib/statsSchema";
-import type { GameplayLog, SessionLaunch } from "./lib/gameplayLogSchema";
+import { SKILL_FROM_NUMBER } from "./lib/statsSchema";
+import type { GameplayLog, SessionLaunch, SessionSave } from "./lib/gameplayLogSchema";
 import { getDoomedRating } from "./lib/doomedIndex";
 import { IWAD_LABELS, IWAD_METADATA } from "./lib/constants";
 import { getErrorMessage } from "./lib/errors";
 import { basenameOf } from "./lib/platform";
-import { ENGINE_NAMES, engineLaunchArgs, launchEngineChoices, type EngineChoice } from "./lib/doomEngines";
+import { ENGINE_NAMES, engineLaunchArgs, launchEngineChoices, resumeSaveArgs, type EngineChoice } from "./lib/doomEngines";
 import { loadDoomArtwork, type DoomArtwork } from "./lib/doomArtwork";
 
 function synthIwadEntry(iwad: Iwad): WadEntry {
@@ -293,7 +293,7 @@ function requiresZDoom(wad: WadEntry): boolean {
 async function handlePlay(
   wad: WadEntry,
   extraArgs?: string[],
-  options?: { skill: SkillLevel; title: string; replay?: SessionLaunch; demo?: GameplayLog },
+  options?: { title: string; replay?: SessionLaunch; demo?: GameplayLog; resume?: SaveLaunch },
 ) {
   errorMsg.value = "";
   // Resource packs are pure dependencies (managed via requires + downloadWithDeps).
@@ -342,9 +342,6 @@ async function handlePlay(
     }
   }
   const combinedExtra = [...(wad.extraArgs ?? []), ...(extraArgs ?? [])];
-  const skillArg = combinedExtra.findLastIndex(arg => arg.toLowerCase() === "-skill");
-  const skill = (skillArg >= 0 ? SKILL_FROM_NUMBER[Number(combinedExtra[skillArg + 1]) - 1] : undefined)
-    ?? options?.skill ?? "HMP";
   const incompatibleWad = [wad, ...dependencies, ...mods].find(requiresZDoom);
   let dsdaArgumentError = "";
   let dsdaPistolStart = false;
@@ -414,8 +411,8 @@ async function handlePlay(
       };
       lastPlayedSlug.value = demo?.mode === "play" ? null : wad.slug;
       await launch(
-        choice, wadPath, wad.iwad, depPaths, [...modPaths, ...extraWadPaths], wad.slug, skill,
-        launchArgs, wad.sourcePort, sessionLaunch, demo,
+        choice, wadPath, wad.iwad, depPaths, [...modPaths, ...extraWadPaths], wad.slug,
+        launchArgs, wad.sourcePort, sessionLaunch, demo, options?.resume,
       );
     } catch (e) {
       console.error(`[Play] Error launching ${wad.slug}:`, e);
@@ -444,22 +441,21 @@ async function handlePlay(
 
 function launchDoomedMap(wad: WadEntry, map: string) {
   return handlePlay(wad, ["-skill", "4", "+map", map, "+sv_compat_pistolstart", "1"], {
-    skill: "UV",
     title: `${wad.title} · ${map}`,
   });
 }
 
-function relaunchSession(wad: WadEntry, log: GameplayLog, playDemo = false) {
+function relaunchSession(wad: WadEntry, log: GameplayLog, playDemo = false, save?: SessionSave) {
   const replay = log.launch;
-  const options = { skill: log.skill, title: wad.title, replay, demo: playDemo ? log : undefined };
+  const options = { title: wad.title, replay, demo: playDemo ? log : undefined, resume: save ? { log, save } : undefined };
   const savedArgs = replay?.extraArgs ?? [];
-  const args = playDemo ? demoPlaybackArgs(savedArgs) : [...savedArgs];
+  const args = save ? resumeSaveArgs(savedArgs) : playDemo ? demoPlaybackArgs(savedArgs) : [...savedArgs];
   const explicitStart = args.some(arg => /^(?:\+map|\+load|-warp|-loadgame|-playdemo|-timedemo)$/i.test(arg));
   const firstLevel = log.events.find(event => event.type === "level_enter");
-  if (!playDemo && !explicitStart && firstLevel && /^(MAP\d+[A-Z]?|E\d+M\d+)$/i.test(firstLevel.mapId)) {
+  if (!save && !playDemo && !explicitStart && firstLevel && /^(MAP\d+[A-Z]?|E\d+M\d+)$/i.test(firstLevel.mapId)) {
     args.push("+map", firstLevel.mapId);
   }
-  if (!explicitStart && !args.some(arg => arg.toLowerCase() === "-skill")) {
+  if (!save && !explicitStart && !args.some(arg => arg.toLowerCase() === "-skill")) {
     const skill = Object.entries(SKILL_FROM_NUMBER).find(([, level]) => level === log.skill);
     if (skill) args.unshift("-skill", String(Number(skill[0]) + 1));
   }
@@ -578,6 +574,7 @@ async function handleDelete(wad: WadEntry) {
         :launch-busy="preparingLaunch || !!pendingLaunch || isRunning"
         @relaunch="relaunchSession"
         @play-demo="(wad, log) => relaunchSession(wad, log, true)"
+        @load-save="(wad, log, save) => relaunchSession(wad, log, false, save)"
       />
       <SettingsView v-else-if="activeView === 'settings'" />
       <AboutView v-else-if="activeView === 'about'" :title-words="artwork.title" />

@@ -20,9 +20,10 @@ export interface RawLevelStats {
 
 /** Result of parsing a .zds save file */
 export interface ParsedSave {
-  skill: number;
+  skill: number | null;
   startLevel: string;
   levels: RawLevelStats[];
+  title: string | null;
   /** Level name from info.json Comment field, if available */
   infoComment: string | null;
 }
@@ -34,19 +35,34 @@ export interface ParsedSave {
 export async function parseSaveFile(path: string): Promise<ParsedSave | null> {
   try {
     const data = await readFile(path);
-    const unzipped = unzipSync(new Uint8Array(data));
+    const unzipped = unzipSync(data, { filter: file => file.name === "globals.json" || file.name === "info.json" });
 
     const globalsEntry = unzipped["globals.json"];
     if (!globalsEntry) return null;
 
     const globals = JSON.parse(strFromU8(globalsEntry));
-    const skill = Number(globals?.servercvars?.skill ?? 2);
+    const rawSkill = globals?.servercvars?.skill;
+    const skill = typeof rawSkill === "number" || /^\d+$/.test(String(rawSkill))
+      ? Number(rawSkill)
+      : null;
     const statsLevels = globals?.statistics?.levels;
 
-    if (!Array.isArray(statsLevels)) {
-      return { skill, startLevel: "MAP01", levels: [], infoComment: null };
+    let title: string | null = null;
+    let infoComment: string | null = null;
+    const infoEntry = unzipped["info.json"];
+    if (infoEntry) {
+      try {
+        const info = JSON.parse(strFromU8(infoEntry));
+        title = typeof info.Title === "string" ? info.Title.trim() || null : null;
+        infoComment = typeof info.Comment === "string" ? info.Comment : null;
+      } catch {
+        // The stats can still be read if the save's display metadata is damaged.
+      }
     }
 
+    if (!Array.isArray(statsLevels)) {
+      return { skill, startLevel: "MAP01", levels: [], title, infoComment };
+    }
     const startLevel = String(
       globals?.statistics?.startlevel ?? statsLevels[0]?.levelname ?? "MAP01"
     );
@@ -62,19 +78,7 @@ export async function parseSaveFile(path: string): Promise<ParsedSave | null> {
       leveltime: Number(level.leveltime || 0),
     }));
 
-    // Extract level name from info.json Comment field if available
-    let infoComment: string | null = null;
-    const infoEntry = unzipped["info.json"];
-    if (infoEntry) {
-      try {
-        const info = JSON.parse(strFromU8(infoEntry));
-        infoComment = info.Comment ?? null;
-      } catch {
-        // Ignore info.json parse errors
-      }
-    }
-
-    return { skill, startLevel, levels, infoComment };
+    return { skill, startLevel, levels, title, infoComment };
   } catch (e) {
     console.warn(`Save file ${path} couldn't be parsed (may be old binary format):`, e);
     return null;

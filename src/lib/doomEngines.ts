@@ -101,6 +101,33 @@ export function engineLaunchArgs(
   ];
 }
 
+export function engineSaveDirectory(engine: Engine, args: string[]) {
+  const flag = engine === "dsda-doom" ? "-save" : "-savedir";
+  const isSaveDirectory = (arg: string) => arg.toLowerCase() === flag;
+  const index = engine === "dsda-doom" ? args.findLastIndex(isSaveDirectory) : args.findIndex(isSaveDirectory);
+  return index < 0 ? undefined : args[index + 1];
+}
+
+export function resumeSaveArgs(args: string[]) {
+  const overridden = /^(?:-save|-savedir|-loadgame|\+load|\+map|\+changemap|-episode|-warp|-record|-recordfrom|-recordfromto|-playdemo|-playlump|-timedemo|-fastdemo|-from_key_frame)$/i;
+  const preserved: string[] = [];
+  for (let index = 0; index < args.length; index++) {
+    if (overridden.test(args[index])) {
+      const flag = args[index].toLowerCase();
+      const value = args[index + 1];
+      if (value === undefined || /^[+-]/.test(value)) continue;
+      if (flag === "-warp" && !/^(?:\d+|MAP\d+|E\d+M\d+)$/i.test(value)) continue;
+      index++;
+      const next = args[index + 1];
+      if (next === undefined || /^[+-]/.test(next)) continue;
+      if (/^-recordfrom(?:to)?$/.test(flag) || ((flag === "-warp" || flag === "+changemap") && /^\d+$/.test(next))) index++;
+    } else {
+      preserved.push(args[index]);
+    }
+  }
+  return preserved;
+}
+
 const DSDA_RECORDING_COMPLEVELS: Partial<Record<Iwad, string>> = {
   doom: "3",
   doom2: "2",
