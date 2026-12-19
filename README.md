@@ -1,6 +1,6 @@
 # The Gantlet
 
-![Blue pixel-art app icon](./src-tauri/icons/128x128.png)
+<img src="./src-tauri/icons/128x128@2x.png" width="128" height="128" alt="The Gantlet app icon, a blue pixel-art face">
 
 A desktop launcher for classic Doom WADs and mods. Browse community releases, download maps, and play them with UZDoom, DSDA-Doom, or GZDoom.
 
@@ -28,13 +28,13 @@ Open **About** in the launcher for the build version, source code, issue tracker
 
 ### macOS
 
-The macOS build requires macOS 13 or later. If a DMG is available, choose `aarch64` for Apple Silicon or `x64` for Intel and drag the app into Applications. You can also build the app locally. [GitHub Releases](https://github.com/kmkoni/the-gantlet-doom-launcher/releases) · [Building from source](#building-from-source)
+The macOS build requires macOS 13 or later. Choose `gantlet_<version>_aarch64.dmg` for Apple Silicon or `gantlet_<version>_x64.dmg` for Intel, then drag **The Gantlet.app** into Applications. You can also build the app locally. [GitHub Releases](https://github.com/kmkoni/the-gantlet-doom-launcher/releases) · [Building from source](#building-from-source)
 
 If macOS blocks a downloaded build, see [Apple’s guidance for opening apps on your Mac](https://support.apple.com/en-us/102445).
 
 ### Windows
 
-Download the Windows executable if one is available, or build the launcher locally. [GitHub Releases](https://github.com/kmkoni/the-gantlet-doom-launcher/releases) · [Building from source](#building-from-source)
+Download and run `gantlet.exe`, or build the launcher locally. [GitHub Releases](https://github.com/kmkoni/the-gantlet-doom-launcher/releases) · [Building from source](#building-from-source)
 
 ### Linux
 
@@ -47,6 +47,12 @@ Run the launcher from source. [Building from source](#building-from-source)
 3. Pick a WAD in **Play**, **Explore**, or **Cacowards**. The launcher checks the WAD, its dependencies, and any active mods. If multiple configured engines are compatible, you can pick one in the launch dialog. If only one is compatible, it launches directly.
 
 The launcher recommends DSDA-Doom for compatible catalog WADs when it’s configured. WADs and mods that require GZDoom features use UZDoom or GZDoom.
+
+### Upgrading to 1.0.0
+
+On first launch, The Gantlet moves its existing settings and app-managed library from `rusted-doom-launcher` to `gantlet` wherever the destination folder is absent. If both folders already exist, the app uses `gantlet` and keeps the older folder available.
+
+The GOG offline installer importer was removed in 1.0.0. WADs you already imported remain playable. To use WADs from an installed GOG or Steam copy, select their folder under **Available IWADs**.
 
 ## Cacowards
 
@@ -85,7 +91,7 @@ pnpm install --frozen-lockfile
 pnpm tauri dev
 ```
 
-Build the production bundle.
+On macOS, build the production DMG.
 
 ```bash
 pnpm tauri build
@@ -98,7 +104,9 @@ pnpm tauri build --bundles app --no-sign
 open "src-tauri/target/release/bundle/macos/The Gantlet.app"
 ```
 
-The [macOS icon](./src-tauri/icons/icon.icns) uses the first frame of the [source GIF](./app-icon.gif), scaled with nearest-neighbor sampling.
+On Windows or Linux, build the standalone executable with `pnpm tauri build --no-bundle`. The executable is in `src-tauri/target/release/` as `gantlet.exe` on Windows or `gantlet` on Linux.
+
+The desktop bundles use the [macOS icon](./src-tauri/icons/icon.icns) and [Windows icon](./src-tauri/icons/icon.ico).
 
 ### Tests
 
@@ -121,7 +129,7 @@ With the app running (`pnpm tauri dev`), Claude Code can take screenshots, click
 
 ## Tech
 
-- [Tauri 2](https://v2.tauri.app/) (it's in Rust, hence the project name)
+- [Tauri 2](https://v2.tauri.app/) with Rust
 - [Vue 3](https://vuejs.org/) in TypeScript
 - Python scripts for some processing
 - Claude Code and Gemini for vibe coding
