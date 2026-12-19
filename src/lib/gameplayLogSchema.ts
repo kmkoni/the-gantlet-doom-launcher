@@ -87,6 +87,7 @@ export const GameplayLogSchema = z.object({
   events: z.array(GameEventSchema),
   rawLog: z.string(),
   launch: SessionLaunchSchema.optional(),
+  demo: z.string().regex(/^demo(?:-\d+)?\.lmp$/).optional(),
 });
 export type GameplayLog = z.infer<typeof GameplayLogSchema>;
 

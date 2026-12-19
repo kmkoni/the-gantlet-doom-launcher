@@ -1,4 +1,5 @@
-import { readDir, readTextFile, writeTextFile, mkdir, exists } from "@tauri-apps/plugin-fs";
+import { readDir, readTextFile, writeTextFile, mkdir, exists, stat } from "@tauri-apps/plugin-fs";
+import { join } from "@tauri-apps/api/path";
 import { ref } from "vue";
 import { isExistsError } from "../lib/errors";
 import { useLibrary } from "./useLibrary";
@@ -26,8 +27,34 @@ function sanitizeTimestamp(isoString: string): string {
   return isoString.replace(/:/g, "-");
 }
 
+async function findRecordedDemo(directory: string): Promise<string | undefined> {
+  const files = await readDir(directory);
+  // DSDA-Doom adds a numeric suffix when a session contains several attempts.
+  const candidates = await Promise.all(files
+    .filter(file => file.isFile && /^demo(?:-\d+)?\.lmp$/.test(file.name))
+    .map(async file => ({ name: file.name, info: await stat(await join(directory, file.name)) })));
+  return candidates
+    .filter(({ info }) => info.size > 0)
+    .sort((a, b) => (b.info.mtime?.getTime() ?? 0) - (a.info.mtime?.getTime() ?? 0) || b.name.localeCompare(a.name))
+    [0]?.name;
+}
+
 export function useGameplayLog() {
   const { sessionsDir } = useLibrary();
+
+  async function prepareDemoRecording(directory: string, startedAt: Date) {
+    const demoDir = await join(directory, sanitizeTimestamp(startedAt.toISOString()));
+    await mkdir(demoDir, { recursive: true });
+    return { directory: demoDir, path: await join(demoDir, "demo.lmp") };
+  }
+
+  async function recordedDemoPath(slug: string, log: GameplayLog) {
+    if (!log.demo) throw new Error("This session has no demo.");
+    const path = await join(sessionsDir(slug), sanitizeTimestamp(new Date(log.startedAt).toISOString()), log.demo);
+    const file = await stat(path).catch(() => null);
+    if (!file?.isFile || file.size === 0) throw new Error("The demo file is missing or empty.");
+    return path;
+  }
 
   /**
    * Parse a single log line into a GameEvent
@@ -99,14 +126,14 @@ export function useGameplayLog() {
    */
   async function saveGameplayLog(
     slug: string,
+    sessionsDirPath: string,
     skill: SkillLevel,
     rawLines: Array<[number, string]>,
     startedAt: Date,
     endedAt: Date,
     launch?: SessionLaunch,
+    demoDir?: string,
   ): Promise<string> {
-    const sessionsDirPath = sessionsDir(slug);
-
     // Ensure directory exists ("already exists" is the only acceptable failure)
     try {
       await mkdir(sessionsDirPath, { recursive: true });
@@ -122,6 +149,10 @@ export function useGameplayLog() {
 
     // Build raw log string
     const rawLog = rawLines.map(([, text]) => text).join("\n");
+    const demo = demoDir && launch ? await findRecordedDemo(demoDir).catch(error => {
+      console.error("Failed to find the recorded demo:", error);
+      return undefined;
+    }) : undefined;
 
     // Build the log object
     const log: GameplayLog = {
@@ -134,6 +165,7 @@ export function useGameplayLog() {
       events,
       rawLog,
       launch,
+      demo,
     };
 
     // Write to file
@@ -195,6 +227,8 @@ export function useGameplayLog() {
     parseLogLine,
     parseRawLog,
     saveGameplayLog,
+    prepareDemoRecording,
+    recordedDemoPath,
     loadAllGameplayLogs,
     logsRevision,
   };

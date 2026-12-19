@@ -9,15 +9,19 @@ import { useSettings } from "./useSettings";
 import { useGameplayLog } from "./useGameplayLog";
 import { useLibrary } from "./useLibrary";
 import { isExistsError } from "../lib/errors";
-import { engineLaunchArgs, type EngineChoice } from "../lib/doomEngines";
+import { addDemoRecordingArgs, engineLaunchArgs, type EngineChoice } from "../lib/doomEngines";
 
 // Session tracking for gameplay log
 interface SessionInfo {
   slug: string;
+  directory: string;
   skill: SkillLevel;
   startedAt: Date;
   launch?: SessionLaunch;
+  demoDir?: string;
 }
+
+type DemoLaunch = { mode: "record" } | { mode: "play"; path: string };
 
 // Singleton state - shared across all components
 const isRunning = ref(false);
@@ -45,7 +49,10 @@ async function handleEngineExit() {
   if (session && log) {
     try {
       const { saveGameplayLog } = useGameplayLog();
-      await saveGameplayLog(session.slug, session.skill, log, session.startedAt, endedAt, session.launch);
+      await saveGameplayLog(
+        session.slug, session.directory, session.skill, log, session.startedAt, endedAt,
+        session.launch, session.demoDir,
+      );
     } catch (e) {
       console.error("Failed to save gameplay log:", e);
     }
@@ -89,8 +96,12 @@ export function useGZDoom() {
     extraArgs: string[] = [],
     sourcePort?: WadEntry["sourcePort"],
     sessionLaunch?: SessionLaunch,
+    demo?: DemoLaunch,
   ) {
     if (isRunning.value) throw new Error("A Doom engine is already running.");
+    if (demo?.mode === "record" && choice.engine !== "dsda-doom") {
+      throw new Error("Demo recording requires DSDA-Doom.");
+    }
 
     const baseWad = iwadPath(iwad);
     if (!baseWad) throw new Error(`IWAD ${iwad} not detected`);
@@ -111,18 +122,20 @@ export function useGZDoom() {
 
     if (isRunning.value) throw new Error("A Doom engine is already running.");
 
-    // Track session info for gameplay log
-    if (wadSlug) {
-      currentSession.value = {
-        slug: wadSlug,
-        skill,
-        startedAt: new Date(),
-        launch: sessionLaunch,
-      };
-    }
-
     isRunning.value = true;
     try {
+      if (demo?.mode === "play") args.push("-playdemo", demo.path);
+      else if (wadSlug) {
+        const directory = lib.sessionsDir(wadSlug);
+        const startedAt = new Date();
+        const recording = demo?.mode === "record"
+          ? await useGameplayLog().prepareDemoRecording(directory, startedAt)
+          : undefined;
+        if (recording) addDemoRecordingArgs(iwad, args, recording.path);
+        currentSession.value = {
+          slug: wadSlug, directory, skill, startedAt, launch: sessionLaunch, demoDir: recording?.directory,
+        };
+      }
       // Register the listener before the engine can exit.
       if (!exitListener) {
         exitListener = await listen("gzdoom-exited", handleEngineExit);

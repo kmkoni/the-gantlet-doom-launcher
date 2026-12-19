@@ -1,5 +1,5 @@
 import { basenameOf, stripExtension } from "./platform";
-import type { WadEntry } from "./schema";
+import type { Iwad, WadEntry } from "./schema";
 
 export const ENGINE_NAMES = {
   uzdoom: "UZDoom",
@@ -99,4 +99,31 @@ export function engineLaunchArgs(
     ...(complevel && !hasComplevel ? ["-complevel", complevel] : []),
     ...options,
   ];
+}
+
+const DSDA_RECORDING_COMPLEVELS: Partial<Record<Iwad, string>> = {
+  doom: "3",
+  doom2: "2",
+  freedoom1: "3",
+  freedoom2: "2",
+  tnt: "4",
+  plutonia: "4",
+};
+
+export function addDemoRecordingArgs(iwad: Iwad, args: string[], path: string) {
+  const complevel = DSDA_RECORDING_COMPLEVELS[iwad];
+  if (complevel && !args.some(arg => /^-(?:cl|complevel)$/i.test(arg))) {
+    args.push("-complevel", complevel);
+  }
+  if (!args.some(arg => arg.toLowerCase() === "-skill")) args.push("-skill", "3");
+  // Keep failed attempts with the session while preserving other assignments.
+  const assignment = "dsda_organize_failed_demos=0";
+  const assignIndex = args.findLastIndex(arg => arg.toLowerCase() === "-assign");
+  if (assignIndex === -1) args.push("-assign", assignment);
+  else {
+    let end = assignIndex + 1;
+    while (end < args.length && !args[end].startsWith("-")) end++;
+    args.splice(end, 0, assignment);
+  }
+  args.push("-record", path);
 }

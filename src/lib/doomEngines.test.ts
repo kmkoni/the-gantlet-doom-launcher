@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { engineForPath, engineLaunchArgs, launchEngineChoices, readEnginePaths } from "./doomEngines";
+import { addDemoRecordingArgs, engineForPath, engineLaunchArgs, launchEngineChoices, readEnginePaths } from "./doomEngines";
 
 describe("Doom engines", () => {
   it("recognizes the executable or bundle name across platforms", () => {
@@ -49,5 +49,20 @@ describe("Doom engines", () => {
   it("keeps GZDoom-family argument order and spelling", () => {
     expect(engineLaunchArgs("gzdoom", "DOOM2.WAD", ["a.wad", "b.pk3"], "/saves", ["+map", "MAP12"], "boom"))
       .toEqual(["-iwad", "DOOM2.WAD", "-file", "a.wad", "-file", "b.pk3", "-savedir", "/saves", "+map", "MAP12"]);
+  });
+
+  it("records to a single path argument and preserves existing DSDA-Doom assignments", () => {
+    const path = "/Doom Library/sessions/demo.lmp";
+    const dsdaArgs = ["-assign", "game_speed=90", "-warp", "12"];
+    addDemoRecordingArgs("doom2", dsdaArgs, path);
+    expect(dsdaArgs).toEqual([
+      "-assign", "game_speed=90", "dsda_organize_failed_demos=0", "-warp", "12",
+      "-complevel", "2", "-skill", "3", "-record", path,
+    ]);
+    const boomArgs = ["-complevel", "9", "-skill", "4"];
+    addDemoRecordingArgs("doom2", boomArgs, path);
+    expect(boomArgs).toEqual([
+      "-complevel", "9", "-skill", "4", "-assign", "dsda_organize_failed_demos=0", "-record", path,
+    ]);
   });
 });

@@ -14,11 +14,12 @@ A desktop launcher for classic Doom WADs and mods. Browse community releases, do
 - Keep multiple source ports configured and choose a compatible engine when you press **Play**.
 - Import your own WADs and manage gameplay mods from their cards in **Explore** and **Cacowards**.
 - Review per-level stats from GZDoom and UZDoom saves, and relaunch recorded sessions from **Logs**.
+- Record demos with DSDA-Doom, then play or export the `.lmp` file from **Logs**.
 - Launch Doom, Doom II, Final Doom, Heretic, Hexen, and Freedoom using the matching base game files.
 
 Open an issue to report a bug or request a feature. Submit a pull request to contribute code or add a WAD to the catalog. [Issues](https://github.com/kmkoni/the-gantlet-doom-launcher/issues) · [Pull requests](https://github.com/kmkoni/the-gantlet-doom-launcher/pulls)
 
-Open **About** in the launcher for the build version, source code, issue tracker, license, and project credits.
+Open **About** in the launcher for the build version, source code, issue tracker, license, project credits, and warranty disclaimer. On macOS, **The Gantlet → About The Gantlet** opens the same screen.
 
 ## Requirements
 
@@ -29,13 +30,13 @@ Open **About** in the launcher for the build version, source code, issue tracker
 
 ### macOS
 
-The macOS build requires macOS 13 or later. Choose `gantlet_<version>_aarch64.dmg` for Apple Silicon or `gantlet_<version>_x64.dmg` for Intel, then drag **The Gantlet.app** into Applications. You can also build the app locally. [GitHub Releases](https://github.com/kmkoni/the-gantlet-doom-launcher/releases) · [Building from source](#building-from-source)
+The macOS build requires macOS 13 or later. Use the `aarch64` DMG for Apple Silicon, such as `gantlet_1.1.1_aarch64.dmg`, or the `x64` DMG for Intel. Open the disk image and drag **The Gantlet.app** into Applications. [GitHub Releases](https://github.com/kmkoni/the-gantlet-doom-launcher/releases) · [Building from source](#building-from-source)
 
 If macOS blocks a downloaded build, see [Apple’s guidance for opening apps on your Mac](https://support.apple.com/en-us/102445).
 
 ### Windows
 
-Download and run `gantlet.exe`, or build the launcher locally. [GitHub Releases](https://github.com/kmkoni/the-gantlet-doom-launcher/releases) · [Building from source](#building-from-source)
+Extract the Windows x64 ZIP, such as `gantlet_1.1.1_windows_x64.zip`, and run `gantlet.exe`. You can also run the standalone `gantlet.exe` from GitHub Releases. [GitHub Releases](https://github.com/kmkoni/the-gantlet-doom-launcher/releases) · [Building from source](#building-from-source)
 
 ### Linux
 
@@ -43,9 +44,9 @@ Run the launcher from source. [Building from source](#building-from-source)
 
 ## First run
 
-1. Open **Settings → Doom Engines** and use **Browse** beside each source port you want to configure. On macOS, the DSDA-Doom row accepts the standalone `dsda-doom` executable or `dsda-launcher.app`. The launcher uses the executable inside the bundle when you select the app.
+1. Open **Settings → Doom Engines** and use **Browse** beside each source port you want to configure. On macOS, open Settings from **The Gantlet → Settings…** or with **⌘,**. You can select either the standalone `dsda-doom` executable or `dsda-launcher.app` on macOS. The launcher uses the executable inside the bundle when you select the app.
 2. Under **Available IWADs**, click **Select IWAD Folder** and choose the folder containing your base game WADs. The launcher remembers that folder and checks the library’s `iwads/` folder for missing games. **Use default** switches back to the library folder.
-3. Pick a WAD in **Play**, **Explore**, or **Cacowards**. The launcher checks the WAD, its dependencies, and any active mods. If multiple configured engines are compatible, you can pick one in the launch dialog. If only one is compatible, it launches directly.
+3. Pick a WAD in **Play**, **Explore**, or **Cacowards**. The launcher checks the WAD, its dependencies, and any active mods, then lists the compatible engines in the launch dialog.
 
 The launcher recommends DSDA-Doom for compatible catalog WADs when it’s configured. WADs and mods that require GZDoom features use UZDoom or GZDoom.
 
@@ -77,6 +78,12 @@ Find gameplay mods in **Explore** or **Cacowards** using **Type → Mod**. Choos
 
 To import a gameplay mod from disk, choose **Add custom WAD** in **Play** and set the type to **Gameplay mod**. After saving, its card opens in **Explore**.
 
+## Recording and replaying demos
+
+1. In the launch dialog, select **Record a demo with DSDA-Doom** and launch **DSDA-Doom**. The option appears when DSDA-Doom is configured and compatible with the launch.
+2. Exit the game to finish recording, then open the session in **Logs**.
+3. Under **Recorded demo**, choose **Play** to watch it using the session’s engine and WADs, or **Save** to export a copy of the `.lmp` file.
+
 ## Relaunching a session
 
 Select the relaunch icon next to a session in **Logs**. New logs record the engine, base game, launch arguments, and enabled gameplay mods. Older logs use the recorded skill and first level when available, with the current launcher settings for the rest.
@@ -92,7 +99,7 @@ pnpm install --frozen-lockfile
 pnpm tauri dev
 ```
 
-On macOS, build the production DMG.
+On macOS, build the production DMG. The DMG is written to `src-tauri/target/release/bundle/dmg/`.
 
 ```bash
 pnpm tauri build
@@ -105,7 +112,15 @@ pnpm tauri build --bundles app --no-sign
 open "src-tauri/target/release/bundle/macos/The Gantlet.app"
 ```
 
-On Windows or Linux, build the standalone executable with `pnpm tauri build --no-bundle`. The executable is in `src-tauri/target/release/` as `gantlet.exe` on Windows or `gantlet` on Linux.
+On Windows, use PowerShell to build the standalone x64 executable and package it in a ZIP.
+
+```powershell
+$version = node -p "require('./package.json').version"
+pnpm tauri build --target x86_64-pc-windows-msvc --no-bundle
+Compress-Archive -LiteralPath "src-tauri/target/x86_64-pc-windows-msvc/release/gantlet.exe" -DestinationPath "gantlet_${version}_windows_x64.zip"
+```
+
+On Linux, `pnpm tauri build --no-bundle` writes the standalone `gantlet` executable to `src-tauri/target/release/`.
 
 The desktop bundles use the [macOS icon](./src-tauri/icons/icon.icns) and [Windows icon](./src-tauri/icons/icon.ico).
 
@@ -133,7 +148,7 @@ With the app running (`pnpm tauri dev`), Claude Code can take screenshots, click
 - [Tauri 2](https://v2.tauri.app/) with Rust
 - [Vue 3](https://vuejs.org/) in TypeScript
 - Python scripts for some processing
-- Claude Code and Gemini for vibe coding
+- Codex, Claude Code, and Gemini for vibe coding
 
 ## Attribution
 

@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { ref, watch } from "vue";
+import { save } from "@tauri-apps/plugin-dialog";
+import { readFile, writeFile } from "@tauri-apps/plugin-fs";
 import { ScrollText, Skull, MapPin, KeyRound, Package, Clock, ChevronDown, ChevronRight, RotateCcw } from "@lucide/vue";
 import { useGameplayLog, getDeathCount, getLevelsVisited } from "../composables/useGameplayLog";
 import type { GameplayLog, GameEvent } from "../composables/useGameplayLog";
@@ -7,6 +9,7 @@ import type { WadEntry } from "../lib/schema";
 import { formatMs, getDateKey, formatDateHeader } from "../lib/format";
 import { ENGINE_NAMES } from "../lib/doomEngines";
 import { SKILL_FULL_NAMES } from "../lib/statsSchema";
+import { getErrorMessage } from "../lib/errors";
 
 interface SessionEntry {
   log: GameplayLog;
@@ -25,14 +28,39 @@ const props = defineProps<{
   wads: WadEntry[];
   launchBusy: boolean;
 }>();
-const emit = defineEmits<{ relaunch: [wad: WadEntry, log: GameplayLog] }>();
+const emit = defineEmits<{
+  relaunch: [wad: WadEntry, log: GameplayLog];
+  playDemo: [wad: WadEntry, log: GameplayLog];
+}>();
 
-const { loadAllGameplayLogs, logsRevision } = useGameplayLog();
+const { loadAllGameplayLogs, logsRevision, recordedDemoPath } = useGameplayLog();
 
 const dateGroups = ref<DateGroup[]>([]);
 const loading = ref(true);
 const expandedSessions = ref<Set<string>>(new Set());
+const savingDemo = ref(false);
+const demoSaveError = ref<{ sessionKey: string; message: string }>();
 
+async function saveDemo(session: SessionEntry) {
+  if (savingDemo.value) return;
+  savingDemo.value = true;
+  demoSaveError.value = undefined;
+  try {
+    const source = await recordedDemoPath(session.wad.slug, session.log);
+    const destination = await save({
+      title: "Save demo",
+      defaultPath: `${session.wad.slug}-${new Date(session.log.startedAt).toISOString().replace(/:/g, "-")}.lmp`,
+      filters: [{ name: "Doom demo", extensions: ["lmp"] }],
+    });
+    if (destination && destination !== source) {
+      await writeFile(destination, await readFile(source));
+    }
+  } catch (error) {
+    demoSaveError.value = { sessionKey: getSessionKey(session.log), message: getErrorMessage(error) };
+  } finally {
+    savingDemo.value = false;
+  }
+}
 
 // Get session key for expansion tracking
 function getSessionKey(log: GameplayLog): string {
@@ -224,6 +252,30 @@ watch(logsRevision, async (_revision, _previous, onCleanup) => {
               >
                 <RotateCcw :size="17" aria-hidden="true" />
               </button>
+            </div>
+            <div
+              v-if="session.log.demo"
+              class="flex flex-wrap items-center gap-2 border-t border-zinc-800 px-4 py-2 text-xs"
+            >
+              <span class="mr-auto text-zinc-300">Recorded demo</span>
+              <button
+                v-if="session.log.launch"
+                type="button"
+                class="doom-action px-3 py-1.5 enabled:hover:text-amber-200 disabled:opacity-40"
+                :aria-label="`Play demo for ${session.wad.title}`"
+                :disabled="launchBusy"
+                @click="emit('playDemo', session.wad, session.log)"
+              >Play</button>
+              <button
+                type="button"
+                class="doom-action px-3 py-1.5 enabled:hover:text-amber-200 disabled:opacity-40"
+                :aria-label="`Save demo for ${session.wad.title}`"
+                :disabled="savingDemo"
+                @click="saveDemo(session)"
+              >Save</button>
+              <p v-if="demoSaveError?.sessionKey === getSessionKey(session.log)" class="w-full text-red-200" role="alert">
+                {{ demoSaveError.message }}
+              </p>
             </div>
 
             <!-- Expanded Event Timeline (inline, no scroll) -->

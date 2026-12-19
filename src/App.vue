@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { computed, ref, onMounted, watch, useTemplateRef } from "vue";
+import { computed, ref, onMounted, onUnmounted, watch, useTemplateRef } from "vue";
 import { confirm, open } from "@tauri-apps/plugin-dialog";
+import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { stat } from "@tauri-apps/plugin-fs";
 import Sidebar, { type View } from "./components/Sidebar.vue";
 import MainView from "./components/MainView.vue";
@@ -15,6 +16,7 @@ import DoomTitle from "./components/DoomTitle.vue";
 import CustomModView from "./components/CustomModView.vue";
 import { useWads } from "./composables/useWads";
 import { useGZDoom } from "./composables/useGZDoom";
+import { useGameplayLog } from "./composables/useGameplayLog";
 import { useDownload } from "./composables/useDownload";
 import { useCustomWads } from "./composables/useCustomWads";
 import { useLibrary } from "./composables/useLibrary";
@@ -65,6 +67,7 @@ declare const window: Window & typeof globalThis & { __TAURI_INTERNALS__?: unkno
 
 const { wads } = useWads();
 const { detectIwads, availableIwads, iwadPath, launch, isRunning } = useGZDoom();
+const { recordedDemoPath } = useGameplayLog();
 const lib = useLibrary();
 
 const artwork = ref<DoomArtwork>({});
@@ -111,7 +114,10 @@ const pendingLaunch = ref<{
   title: string;
   choices: EngineChoice[];
   additionalWads: string[];
-  start: (choice: EngineChoice, additionalWads: string[]) => Promise<void>;
+  canRecordDemo: boolean;
+  recordDemo: boolean;
+  dsdaPistolStart: boolean;
+  start: (choice: EngineChoice, additionalWads: string[], recordDemo: boolean) => Promise<void>;
 } | null>(null);
 const preparingLaunch = ref(false);
 const pickingLaunchWads = ref(false);
@@ -136,7 +142,7 @@ function chooseEngine(choice: EngineChoice) {
   const pending = pendingLaunch.value;
   if (!pending || pickingLaunchWads.value) return;
   pendingLaunch.value = null;
-  void pending.start(choice, pending.additionalWads);
+  void pending.start(choice, pending.additionalWads, pending.recordDemo);
 }
 
 async function pickLaunchWads() {
@@ -209,11 +215,26 @@ async function loadWadData(entries: WadEntry[]) {
   await loadAllPlaySummaries(slugs);
 }
 
+let unlistenAppMenu: UnlistenFn | undefined;
+let unmounted = false;
+onUnmounted(() => {
+  unmounted = true;
+  unlistenAppMenu?.();
+});
+
 onMounted(async () => {
   if (!window.__TAURI_INTERNALS__) {
     errorMsg.value = "Open in Tauri app, not browser";
     return;
   }
+  void listen<"about" | "settings">("app-menu-navigate", ({ payload }) => {
+    pendingLaunch.value = null;
+    navigate(payload);
+  }).then(unlisten => {
+    if (unmounted) unlisten();
+    else unlistenAppMenu = unlisten;
+  }).catch(error => console.error("Could not listen for App menu events:", error));
+
   try {
     await initSettings();
     await loadDownloadState();
@@ -243,8 +264,10 @@ watch(wads, async (newWads) => {
 // Refresh save info and capture stats when game closes
 watch(isRunning, async (running, wasRunning) => {
   if (wasRunning && !running && lastPlayedSlug.value) {
-    await refreshPlaySummary(lastPlayedSlug.value);
-    await captureStats(lastPlayedSlug.value);
+    const slug = lastPlayedSlug.value;
+    lastPlayedSlug.value = null;
+    await refreshPlaySummary(slug);
+    await captureStats(slug);
   }
 });
 
@@ -270,7 +293,7 @@ function requiresZDoom(wad: WadEntry): boolean {
 async function handlePlay(
   wad: WadEntry,
   extraArgs?: string[],
-  options?: { skill: SkillLevel; title: string; replay?: SessionLaunch },
+  options?: { skill: SkillLevel; title: string; replay?: SessionLaunch; demo?: GameplayLog },
 ) {
   errorMsg.value = "";
   // Resource packs are pure dependencies (managed via requires + downloadWithDeps).
@@ -324,8 +347,10 @@ async function handlePlay(
     ?? options?.skill ?? "HMP";
   const incompatibleWad = [wad, ...dependencies, ...mods].find(requiresZDoom);
   let dsdaArgumentError = "";
+  let dsdaPistolStart = false;
   try {
-    engineLaunchArgs("dsda-doom", "", [], null, combinedExtra);
+    dsdaPistolStart = engineLaunchArgs("dsda-doom", "", [], null, combinedExtra)
+      .some(arg => arg.toLowerCase() === "-pistolstart");
   } catch (e) {
     dsdaArgumentError = getErrorMessage(e);
   }
@@ -347,9 +372,18 @@ async function handlePlay(
     return;
   }
 
-  async function start(choice: EngineChoice, additionalWads: string[]) {
+  async function start(choice: EngineChoice, additionalWads: string[], recordDemo = false) {
     preparingLaunch.value = true;
     try {
+      const demo = options?.demo
+        ? { mode: "play" as const, path: await recordedDemoPath(wad.slug, options.demo) }
+        : recordDemo ? { mode: "record" as const } : undefined;
+      const launchArgs = recordDemo && choice.engine === "dsda-doom" && dsdaPistolStart
+        ? combinedExtra.filter((arg, index, args) =>
+          arg.toLowerCase() !== "-pistolstart"
+          && !(arg.toLowerCase() === "+sv_compat_pistolstart" && args[index + 1] === "1")
+          && !(arg === "1" && args[index - 1]?.toLowerCase() === "+sv_compat_pistolstart"))
+        : combinedExtra;
       await Promise.all(additionalWads.map(async path => {
         const file = await stat(path).catch(() => null);
         if (!file?.isFile) throw new Error(`Could not read the additional WAD at "${path}".`);
@@ -373,15 +407,15 @@ async function handlePlay(
         iwad: wad.iwad,
         sourcePort: wad.sourcePort,
         wadType: wad.type,
-        extraArgs: combinedExtra,
+        extraArgs: launchArgs,
         mods: launchedMods,
         dependencies: wad.type === "iwad" ? [] : dependencies.map(dep => dep.slug),
         additionalWads: extraWadPaths.length ? extraWadPaths : undefined,
       };
-      lastPlayedSlug.value = wad.slug;
+      lastPlayedSlug.value = demo?.mode === "play" ? null : wad.slug;
       await launch(
         choice, wadPath, wad.iwad, depPaths, [...modPaths, ...extraWadPaths], wad.slug, skill,
-        combinedExtra, wad.sourcePort, sessionLaunch,
+        launchArgs, wad.sourcePort, sessionLaunch, demo,
       );
     } catch (e) {
       console.error(`[Play] Error launching ${wad.slug}:`, e);
@@ -394,7 +428,17 @@ async function handlePlay(
   if (recordedEngine) await start(recordedEngine, replay?.additionalWads ?? []);
   else {
     launchPickerError.value = "";
-    pendingLaunch.value = { title: options?.title ?? wad.title, choices, additionalWads: [], start };
+    const canRecordDemo = !combinedExtra.some(arg =>
+      /^(?:-record|-recordfrom|-recordfromto|-playdemo|-timedemo|-fastdemo|-loadgame|\+load)$/i.test(arg));
+    pendingLaunch.value = {
+      title: options?.title ?? wad.title,
+      choices,
+      additionalWads: [],
+      canRecordDemo,
+      recordDemo: false,
+      dsdaPistolStart,
+      start,
+    };
   }
 }
 
@@ -405,13 +449,14 @@ function launchDoomedMap(wad: WadEntry, map: string) {
   });
 }
 
-function relaunchSession(wad: WadEntry, log: GameplayLog) {
+function relaunchSession(wad: WadEntry, log: GameplayLog, playDemo = false) {
   const replay = log.launch;
-  const options = { skill: log.skill, title: wad.title, replay };
-  const args = [...(replay?.extraArgs ?? [])];
+  const options = { skill: log.skill, title: wad.title, replay, demo: playDemo ? log : undefined };
+  const savedArgs = replay?.extraArgs ?? [];
+  const args = playDemo ? demoPlaybackArgs(savedArgs) : [...savedArgs];
   const explicitStart = args.some(arg => /^(?:\+map|\+load|-warp|-loadgame|-playdemo|-timedemo)$/i.test(arg));
   const firstLevel = log.events.find(event => event.type === "level_enter");
-  if (!explicitStart && firstLevel && /^(MAP\d+[A-Z]?|E\d+M\d+)$/i.test(firstLevel.mapId)) {
+  if (!playDemo && !explicitStart && firstLevel && /^(MAP\d+[A-Z]?|E\d+M\d+)$/i.test(firstLevel.mapId)) {
     args.push("+map", firstLevel.mapId);
   }
   if (!explicitStart && !args.some(arg => arg.toLowerCase() === "-skill")) {
@@ -430,6 +475,19 @@ function relaunchSession(wad: WadEntry, log: GameplayLog) {
     return handlePlay(sessionWad, args, options);
   }
   return handlePlay(wad, args, options);
+}
+
+function demoPlaybackArgs(args: string[]): string[] {
+  const playbackArgs: string[] = [];
+  for (let index = 0; index < args.length; index++) {
+    if (/^(?:-warp|\+map)$/i.test(args[index])) {
+      // DSDA-Doom treats a playback warp as a request to skip ahead.
+      while (index + 1 < args.length && !/^[+-]/.test(args[index + 1])) index++;
+    } else {
+      playbackArgs.push(args[index]);
+    }
+  }
+  return playbackArgs;
 }
 
 async function handleDelete(wad: WadEntry) {
@@ -519,6 +577,7 @@ async function handleDelete(wad: WadEntry) {
         :wads="logEntries"
         :launch-busy="preparingLaunch || !!pendingLaunch || isRunning"
         @relaunch="relaunchSession"
+        @play-demo="(wad, log) => relaunchSession(wad, log, true)"
       />
       <SettingsView v-else-if="activeView === 'settings'" />
       <AboutView v-else-if="activeView === 'about'" :title-words="artwork.title" />
@@ -553,18 +612,36 @@ async function handleDelete(wad: WadEntry) {
             </li>
           </ul>
           <p v-if="launchPickerError" class="mt-2 text-sm text-red-200" role="alert">{{ launchPickerError }}</p>
+          <template v-if="pendingLaunch.choices.some(choice => choice.engine === 'dsda-doom')">
+            <label class="mt-3 flex items-center gap-2 text-sm text-zinc-200">
+              <input
+                v-model="pendingLaunch.recordDemo"
+                type="checkbox"
+                class="accent-amber-400"
+                :disabled="!pendingLaunch.canRecordDemo"
+                :aria-describedby="pendingLaunch.canRecordDemo ? undefined : 'record-demo-hint'"
+              />
+              Record a demo with DSDA-Doom
+            </label>
+            <p v-if="!pendingLaunch.canRecordDemo" id="record-demo-hint" class="mt-1 text-xs text-zinc-400">
+              A demo or saved game is already specified in the launch arguments.
+            </p>
+            <p v-if="pendingLaunch.recordDemo && pendingLaunch.dsdaPistolStart" class="mt-1 text-xs text-zinc-400">
+              DSDA-Doom carries inventory between maps while recording.
+            </p>
+          </template>
         </div>
         <div class="mt-5 grid gap-2">
           <button
             v-for="(choice, index) in pendingLaunch.choices"
             :key="choice.engine"
-            class="doom-action flex items-center justify-between gap-3 bg-zinc-700 px-4 py-3 text-left hover:bg-zinc-600"
+            class="doom-action flex items-center justify-between gap-3 bg-zinc-700 px-4 py-3 text-left enabled:hover:bg-zinc-600 disabled:opacity-60"
             :autofocus="index === 0"
-            :disabled="pickingLaunchWads"
+            :disabled="pickingLaunchWads || (pendingLaunch.recordDemo && choice.engine !== 'dsda-doom')"
             @click="chooseEngine(choice)"
           >
             {{ ENGINE_NAMES[choice.engine] }}
-            <span v-if="index === 0 && pendingLaunch.choices.length > 1" class="text-xs text-amber-200">Recommended</span>
+            <span v-if="!pendingLaunch.recordDemo && index === 0 && pendingLaunch.choices.length > 1" class="text-xs text-amber-200">Recommended</span>
           </button>
         </div>
         <button class="mt-4 px-2 py-1 text-sm text-zinc-300 hover:text-white" @click="pendingLaunch = null">Cancel</button>

@@ -461,7 +461,17 @@ async fn launch_gzdoom(
     gzdoom_path: String,
     args: Vec<String>,
 ) -> Result<(), String> {
-    validate_engine_path(&gzdoom_path)?;
+    let engine = validate_engine_path(&gzdoom_path)?;
+    if !engine.contains("dsda-doom")
+        && args.iter().any(|arg| {
+            matches!(
+                arg.to_ascii_lowercase().as_str(),
+                "-record" | "-recordfrom" | "-recordfromto" | "+record" | "+demorec"
+            )
+        })
+    {
+        return Err("Demo recording requires DSDA-Doom.".into());
+    }
 
     // Create a new session (replaces any previous one)
     let session = Arc::new(Mutex::new(GZDoomSession::new()));
@@ -629,6 +639,41 @@ pub fn run() {
             idgames::create_import_temp_dir,
             cleanup_temp_dir
         ]);
+
+    #[cfg(target_os = "macos")]
+    let builder = builder
+        .menu(|app| {
+            use tauri::menu::{Menu, MenuItem};
+
+            let menu = Menu::default(app)?;
+            let items = menu.items()?;
+            if let Some(app_menu) = items.first().and_then(|item| item.as_submenu()) {
+                let about = MenuItem::with_id(
+                    app,
+                    "show-about",
+                    format!("About {}", app.package_info().name),
+                    true,
+                    None::<&str>,
+                )?;
+                let settings =
+                    MenuItem::with_id(app, "show-settings", "Settings…", true, Some("Cmd+,"))?;
+                app_menu.remove_at(0)?;
+                app_menu.insert_items(&[&about, &settings], 0)?;
+            }
+            Ok(menu)
+        })
+        .on_menu_event(|app, event| {
+            let view = match event.id().as_ref() {
+                "show-about" => "about",
+                "show-settings" => "settings",
+                _ => return,
+            };
+            if let Some(window) = app.get_webview_window("main") {
+                let _ = window.unminimize();
+                let _ = window.set_focus();
+                let _ = window.emit("app-menu-navigate", view);
+            }
+        });
 
     #[cfg(target_os = "macos")]
     let builder = builder.on_page_load(|webview, payload| {

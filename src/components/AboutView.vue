@@ -64,5 +64,8 @@ async function openLink(url: string) {
         </button>
       </p>
     </div>
+    <p class="text-xs leading-relaxed text-zinc-400">
+      The software is provided 'as is' and without warranties of any kind, either express or implied. The developer assumes no responsibility for damages arising from the use or failure to use the software.
+    </p>
   </section>
 </template>
