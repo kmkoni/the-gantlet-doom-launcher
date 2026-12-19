@@ -52,7 +52,9 @@ export function useLibrary() {
     savesDir: (slug: string) => p("saves", slug),
     /** stats/{slug}/ — Captured play session JSONs */
     statsDir: (slug: string) => p("stats", slug),
-    /** sessions/{slug}/ — Gameplay log JSONs */
+    /** sessions/ — Gameplay history and recorded demos */
+    sessionsRoot: () => p("sessions"),
+    /** sessions/{slug}/ — Gameplay logs and recorded demos for a WAD */
     sessionsDir: (slug: string) => p("sessions", slug),
     /** level-names/{slug}.json — Cached level name mappings */
     levelNamesPath: (slug: string) => p("level-names", `${slug}.json`),

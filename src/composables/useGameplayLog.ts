@@ -1,7 +1,7 @@
-import { readDir, readTextFile, writeTextFile, mkdir, exists, stat } from "@tauri-apps/plugin-fs";
+import { readDir, readTextFile, writeTextFile, mkdir, exists, stat, remove } from "@tauri-apps/plugin-fs";
 import { join } from "@tauri-apps/api/path";
 import { ref } from "vue";
-import { isExistsError } from "../lib/errors";
+import { isExistsError, isNotFoundError } from "../lib/errors";
 import { useLibrary } from "./useLibrary";
 import {
   PATTERNS,
@@ -40,7 +40,7 @@ async function findRecordedDemo(directory: string): Promise<string | undefined> 
 }
 
 export function useGameplayLog() {
-  const { sessionsDir } = useLibrary();
+  const { sessionsRoot, sessionsDir } = useLibrary();
 
   async function prepareDemoRecording(directory: string, startedAt: Date) {
     const demoDir = await join(directory, sanitizeTimestamp(startedAt.toISOString()));
@@ -223,6 +223,29 @@ export function useGameplayLog() {
     return logs;
   }
 
+  async function clearGameplayLogs(): Promise<void> {
+    const root = sessionsRoot();
+    const readDirectory = (directory: string) => readDir(directory).catch(error => {
+      if (isNotFoundError(error)) return [];
+      throw error;
+    });
+
+    try {
+      for (const wad of await readDirectory(root)) {
+        if (!wad.isDirectory || wad.isSymlink) continue;
+        const directory = await join(root, wad.name);
+        for (const entry of await readDirectory(directory)) {
+          if (!entry.isFile || entry.isSymlink || !entry.name.endsWith(".json")) continue;
+          await remove(await join(directory, entry.name)).catch(error => {
+            if (!isNotFoundError(error)) throw error;
+          });
+        }
+      }
+    } finally {
+      logsRevision.value++;
+    }
+  }
+
   return {
     parseLogLine,
     parseRawLog,
@@ -230,6 +253,7 @@ export function useGameplayLog() {
     prepareDemoRecording,
     recordedDemoPath,
     loadAllGameplayLogs,
+    clearGameplayLogs,
     logsRevision,
   };
 }

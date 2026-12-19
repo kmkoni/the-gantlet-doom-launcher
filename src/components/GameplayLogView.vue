@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { ref, watch } from "vue";
-import { save } from "@tauri-apps/plugin-dialog";
+import { confirm, save } from "@tauri-apps/plugin-dialog";
 import { readFile, writeFile } from "@tauri-apps/plugin-fs";
-import { ScrollText, Skull, MapPin, KeyRound, Package, Clock, ChevronDown, ChevronRight, RotateCcw } from "@lucide/vue";
-import { useGameplayLog, getDeathCount, getLevelsVisited } from "../composables/useGameplayLog";
-import type { GameplayLog, GameEvent } from "../composables/useGameplayLog";
+import { ScrollText, Clock, RotateCcw } from "@lucide/vue";
+import { useGameplayLog, getLevelsVisited } from "../composables/useGameplayLog";
+import type { GameplayLog } from "../composables/useGameplayLog";
 import type { WadEntry } from "../lib/schema";
 import { formatMs, getDateKey, formatDateHeader } from "../lib/format";
 import { ENGINE_NAMES } from "../lib/doomEngines";
@@ -14,8 +14,7 @@ import { getErrorMessage } from "../lib/errors";
 interface SessionEntry {
   log: GameplayLog;
   wad: WadEntry;
-  deathCount: number;
-  levelsVisited: string[];
+  firstMap?: string;
 }
 
 interface DateGroup {
@@ -33,13 +32,36 @@ const emit = defineEmits<{
   playDemo: [wad: WadEntry, log: GameplayLog];
 }>();
 
-const { loadAllGameplayLogs, logsRevision, recordedDemoPath } = useGameplayLog();
+const { loadAllGameplayLogs, clearGameplayLogs, logsRevision, recordedDemoPath } = useGameplayLog();
 
 const dateGroups = ref<DateGroup[]>([]);
 const loading = ref(true);
-const expandedSessions = ref<Set<string>>(new Set());
+const clearingLog = ref(false);
+const clearError = ref("");
 const savingDemo = ref(false);
 const demoSaveError = ref<{ sessionKey: string; message: string }>();
+
+async function clearLog() {
+  if (clearingLog.value || props.launchBusy || savingDemo.value) return;
+  clearingLog.value = true;
+  clearError.value = "";
+  try {
+    const confirmed = await confirm(
+      "Permanently delete all gameplay log entries? Recorded demo files will stay on disk.",
+      { title: "Clear gameplay log", kind: "warning", okLabel: "Clear Log" },
+    );
+    if (confirmed && !props.launchBusy) {
+      loading.value = true;
+      await clearGameplayLogs();
+      demoSaveError.value = undefined;
+    }
+  } catch (error) {
+    console.error("Could not clear the gameplay log:", error);
+    clearError.value = getErrorMessage(error);
+  } finally {
+    clearingLog.value = false;
+  }
+}
 
 async function saveDemo(session: SessionEntry) {
   if (savingDemo.value) return;
@@ -62,59 +84,8 @@ async function saveDemo(session: SessionEntry) {
   }
 }
 
-// Get session key for expansion tracking
 function getSessionKey(log: GameplayLog): string {
   return `${log.wadSlug}-${log.startedAt}`;
-}
-
-function toggleSession(log: GameplayLog) {
-  const key = getSessionKey(log);
-  if (expandedSessions.value.has(key)) {
-    expandedSessions.value.delete(key);
-  } else {
-    expandedSessions.value.add(key);
-  }
-}
-
-function isExpanded(log: GameplayLog): boolean {
-  return expandedSessions.value.has(getSessionKey(log));
-}
-
-// Get icon and color for event type
-function getEventStyle(event: GameEvent): { icon: typeof Skull; color: string } {
-  switch (event.type) {
-    case "death":
-      return { icon: Skull, color: "text-red-400" };
-    case "level_enter":
-      return { icon: MapPin, color: "text-emerald-400" };
-    case "pickup":
-      return { icon: Package, color: "text-sky-400" };
-    case "secret":
-      return { icon: KeyRound, color: "text-amber-400" };
-    default:
-      return { icon: ScrollText, color: "text-zinc-500" };
-  }
-}
-
-// Get display text for event
-function getEventText(event: GameEvent): string {
-  switch (event.type) {
-    case "death":
-      return `Died: ${event.cause}`;
-    case "level_enter":
-      return `${event.mapId} - ${event.mapName}`;
-    case "pickup":
-      return `Picked up ${event.item}`;
-    case "secret":
-      return "Found a secret!";
-    default:
-      return event.text;
-  }
-}
-
-// Filter events to only show interesting ones (not all messages)
-function getInterestingEvents(events: GameEvent[]): GameEvent[] {
-  return events.filter(e => e.type !== "message");
 }
 
 watch(logsRevision, async (_revision, _previous, onCleanup) => {
@@ -134,8 +105,7 @@ watch(logsRevision, async (_revision, _previous, onCleanup) => {
         session: {
           log,
           wad,
-          deathCount: getDeathCount(log),
-          levelsVisited: getLevelsVisited(log),
+          firstMap: getLevelsVisited(log)[0],
         },
       });
     }
@@ -172,6 +142,16 @@ watch(logsRevision, async (_revision, _previous, onCleanup) => {
 
 <template>
   <div>
+    <div v-if="dateGroups.length || clearingLog" class="mb-4 flex justify-end">
+      <button
+        type="button"
+        class="doom-action bg-zinc-700 px-3 py-2 text-xs enabled:hover:bg-zinc-600 disabled:opacity-40"
+        :disabled="loading || clearingLog || launchBusy || savingDemo"
+        @click="clearLog"
+      >{{ clearingLog ? "Clearing…" : "Clear Log" }}</button>
+    </div>
+    <p v-if="clearError" class="mb-4 text-sm text-red-200" role="alert">{{ clearError }}</p>
+
     <div v-if="loading" class="flex items-center justify-center py-20">
       <p class="text-zinc-400">Loading...</p>
     </div>
@@ -199,60 +179,34 @@ watch(logsRevision, async (_revision, _previous, onCleanup) => {
             class="bg-zinc-900/50 rounded-lg overflow-hidden"
           >
             <div class="flex items-stretch">
-              <!-- Session Header (clickable) -->
-              <button
-                @click="toggleSession(session.log)"
-                :aria-expanded="isExpanded(session.log)"
-                class="flex min-w-0 flex-1 items-center gap-3 p-4 text-left transition-colors hover:bg-zinc-800/50"
-              >
-                <!-- Expand/Collapse Icon -->
-                <component
-                  :is="isExpanded(session.log) ? ChevronDown : ChevronRight"
-                  :size="16"
-                  class="text-zinc-500 flex-shrink-0"
-                />
-
-                <!-- WAD Title -->
+              <div class="flex min-w-0 flex-1 items-center gap-3 p-4">
                 <div class="flex-1 min-w-0">
                   <span class="text-zinc-200 font-medium">{{ session.wad.title }}</span>
                   <p class="mt-0.5 text-xs text-zinc-400">
                     <template v-if="session.log.launch">{{ ENGINE_NAMES[session.log.launch.engine] }} · </template>
-                    {{ SKILL_FULL_NAMES[session.log.skill] }}<template v-if="session.levelsVisited[0]"> · {{ session.levelsVisited[0] }}</template>
+                    {{ SKILL_FULL_NAMES[session.log.skill] }}<template v-if="session.firstMap"> · {{ session.firstMap }}</template>
                   </p>
                 </div>
 
-                <!-- Stats Summary -->
-                <div class="flex items-center gap-6 text-xs font-mono tabular-nums">
-                  <!-- Deaths -->
-                  <div class="flex items-center gap-1.5" title="Deaths">
-                    <Skull :size="12" class="text-red-400/70" />
-                    <span class="text-red-400">{{ session.deathCount }}</span>
-                  </div>
-
-                  <!-- Levels -->
-                  <div class="flex items-center gap-1.5" title="Levels visited">
-                    <MapPin :size="12" class="text-emerald-400/70" />
-                    <span class="text-emerald-400">{{ session.levelsVisited.length }}</span>
-                  </div>
-
-                  <!-- Duration -->
-                  <div class="flex items-center gap-1.5 text-zinc-400" title="Duration">
-                    <Clock :size="12" class="text-zinc-500/70" />
-                    <span>{{ formatMs(session.log.durationMs) }}</span>
-                  </div>
+                <div class="flex items-center gap-1.5 font-mono text-xs tabular-nums text-zinc-400" title="Duration">
+                  <Clock :size="12" class="text-zinc-500/70" />
+                  <span>{{ formatMs(session.log.durationMs) }}</span>
                 </div>
-              </button>
+              </div>
               <button
                 type="button"
                 class="my-2 mr-2 grid w-10 shrink-0 place-items-center rounded border border-zinc-700 text-amber-200 transition-colors hover:bg-zinc-700 disabled:opacity-40"
                 :title="session.log.launch ? 'Relaunch with recorded settings' : 'Relaunch using the recorded skill and starting map'"
                 :aria-label="`Relaunch ${session.wad.title} session`"
-                :disabled="launchBusy"
+                :disabled="launchBusy || clearingLog"
                 @click="emit('relaunch', session.wad, session.log)"
               >
                 <RotateCcw :size="17" aria-hidden="true" />
               </button>
             </div>
+            <p v-if="session.log.launch?.mods.length" class="border-t border-zinc-800 px-4 py-2 text-xs text-zinc-400">
+              Gameplay mods · {{ session.log.launch.mods.map(slug => wads.find(wad => wad.slug === slug)?.title ?? slug).join(", ") }}
+            </p>
             <div
               v-if="session.log.demo"
               class="flex flex-wrap items-center gap-2 border-t border-zinc-800 px-4 py-2 text-xs"
@@ -263,57 +217,20 @@ watch(logsRevision, async (_revision, _previous, onCleanup) => {
                 type="button"
                 class="doom-action px-3 py-1.5 enabled:hover:text-amber-200 disabled:opacity-40"
                 :aria-label="`Play demo for ${session.wad.title}`"
-                :disabled="launchBusy"
+                :disabled="launchBusy || clearingLog"
                 @click="emit('playDemo', session.wad, session.log)"
               >Play</button>
               <button
                 type="button"
                 class="doom-action px-3 py-1.5 enabled:hover:text-amber-200 disabled:opacity-40"
                 :aria-label="`Save demo for ${session.wad.title}`"
-                :disabled="savingDemo"
+                :disabled="savingDemo || clearingLog"
                 @click="saveDemo(session)"
               >Save</button>
               <p v-if="demoSaveError?.sessionKey === getSessionKey(session.log)" class="w-full text-red-200" role="alert">
                 {{ demoSaveError.message }}
               </p>
             </div>
-
-            <!-- Expanded Event Timeline (inline, no scroll) -->
-            <template v-if="isExpanded(session.log)">
-              <p v-if="session.log.launch?.mods.length" class="border-t border-zinc-800 px-4 py-2 text-xs text-zinc-400">
-                Gameplay mods · {{ session.log.launch.mods.map(slug => wads.find(wad => wad.slug === slug)?.title ?? slug).join(", ") }}
-              </p>
-              <div
-                v-for="(event, idx) in getInterestingEvents(session.log.events)"
-                :key="idx"
-                class="flex items-center gap-3 px-4 py-1.5 text-sm border-t border-zinc-800/50 first:border-t-zinc-800"
-              >
-                <!-- Time -->
-                <span class="font-mono text-[10px] text-zinc-600 w-14 text-right">
-                  {{ formatMs(event.time_ms) }}
-                </span>
-
-                <!-- Icon -->
-                <component
-                  :is="getEventStyle(event).icon"
-                  :size="12"
-                  :class="getEventStyle(event).color"
-                />
-
-                <!-- Text -->
-                <span :class="event.type === 'death' ? 'text-red-300' : 'text-zinc-500'" class="text-xs">
-                  {{ getEventText(event) }}
-                </span>
-              </div>
-
-              <!-- Show message if no interesting events -->
-              <div
-                v-if="getInterestingEvents(session.log.events).length === 0"
-                class="px-4 py-4 text-center text-zinc-600 text-xs border-t border-zinc-800"
-              >
-                No notable events recorded
-              </div>
-            </template>
           </div>
         </div>
       </div>
